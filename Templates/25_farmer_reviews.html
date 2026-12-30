@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reviews - Local Market</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="farmer-dashboard">
+
+    <header class="fm-header">
+        <div class="fm-logo">🌱 Local Market</div>
+        <span class="fm-role">Farmer</span>
+
+        <div class="ch-header-actions" style="margin-left: auto;">
+            <a href="{{ url_for('farmer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position: relative; text-decoration: none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                <span class="notif-badge" style="position: absolute; top: -5px; right: -5px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <div class="fm-avatar" style="margin-left: 0;">{{ farmer_initial or 'F' }}</div>
+        </div>
+    </header>
+
+    <div class="fm-layout">
+
+        <!-- Sidebar -->
+        <aside class="fm-sidebar">
+            <nav>
+                <a href="{{ url_for('farmer_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('my_crops') }}">My crops</a>
+                <a href="{{ url_for('add_crop') }}">Add crop</a>
+                <a href="{{ url_for('farmer_orders') }}">Orders and inquiries</a>
+                <a href="{{ url_for('farmer_reviews') }}" class="selected">Reviews</a>
+                <a href="{{ url_for('farmer_profile') }}">Profile</a>
+                <a href="{{ url_for('farmer_logout') }}">Logout</a>
+            </nav>
+        </aside>
+
+        <main class="fm-main">
+
+            <div class="fm-welcome">
+                <div>
+                    <h1>Customer reviews</h1>
+                    <p>Ratings and feedback from consumers who bought your produce.</p>
+                </div>
+            </div>
+
+            <!-- Summary Stats -->
+            <section class="fm-stats" style="grid-template-columns: repeat(2, 1fr);">
+                <div class="fm-stat-card">
+                    <p>Average rating</p>
+                    <h2>{% if avg_rating %}★ {{ avg_rating }} / 5{% else %}—{% endif %}</h2>
+                </div>
+
+                <div class="fm-stat-card">
+                    <p>Total reviews</p>
+                    <h2>{{ total_reviews or 0 }}</h2>
+                </div>
+            </section>
+
+            <!-- Rating Breakdown -->
+            <section class="fm-panel">
+                <div class="fm-panel-heading">
+                    <h2>Rating breakdown</h2>
+                    <span>{{ total_reviews or 0 }} reviews</span>
+                </div>
+
+                {% set rc = rating_counts if rating_counts else {} %}
+                {% set tot = total_reviews if total_reviews and total_reviews > 0 else 1 %}
+                <div class="lp-bars" style="margin-top: 6px;">
+                    {% for star in [5, 4, 3, 2, 1] %}
+                    {% set cnt = rc.get(star, rc.get(star|string, 0)) or 0 %}
+                    {% set pct = ((cnt / tot) * 100)|round(0)|int if total_reviews else 0 %}
+                    <div class="lp-bar-row">
+                        <span class="lp-district-name">{{ star }} star{{ 's' if star != 1 else '' }}</span>
+                        <div class="lp-bar-track">
+                            <div class="lp-bar-fill lp-selected-bar" style="width: {{ pct }}%;"></div>
+                        </div>
+                        <strong>{{ cnt }}</strong>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Reviews List -->
+            <section class="fm-panel">
+                <h2 class="fm-orders-title">Recent feedback</h2>
+
+                {% for rev in reviews %}
+                <div class="fm-order" style="align-items: flex-start;">
+                    <div class="fm-customer-avatar">{{ (rev.consumer_name or 'C')[0]|upper }}</div>
+
+                    <div class="fm-order-info">
+                        <h3>
+                            {{ rev.consumer_name }}
+                            {% if rev.crop_name %} · {{ rev.crop_name }}{% endif %}
+                        </h3>
+
+                        <div class="star-rating" style="margin-bottom: 6px;" aria-label="{{ rev.rating }} out of 5 stars">
+                            {% for i in range(1, 6) %}
+                                {% if i <= rev.rating %}
+                                    <span>★</span>
+                                {% else %}
+                                    <span class="star-empty">★</span>
+                                {% endif %}
+                            {% endfor %}
+                            <span style="color: #788078; font-size: 11px; margin-left: 4px;">{{ rev.rating }}/5</span>
+                        </div>
+
+                        {% if rev.comment %}
+                        <p style="color: #243b2a; font-size: 13px; margin-bottom: 5px;">{{ rev.comment }}</p>
+                        {% endif %}
+
+                        <p>Order #LM-{{ rev.order_id }} · {{ rev.created_at }}</p>
+                    </div>
+                </div>
+                {% else %}
+                <p style="color: #788078; font-size: 13px;">No reviews yet. Customers can leave a rating once their order is delivered.</p>
+                {% endfor %}
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>

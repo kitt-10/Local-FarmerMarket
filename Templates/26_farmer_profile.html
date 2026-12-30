@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Profile - Local Market</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="farmer-dashboard">
+
+    <header class="fm-header">
+        <div class="fm-logo">🌱 Local Market</div>
+        <span class="fm-role">Farmer</span>
+
+        <div class="ch-header-actions" style="margin-left: auto;">
+            <a href="{{ url_for('farmer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position: relative; text-decoration: none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                <span class="notif-badge" style="position: absolute; top: -5px; right: -5px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <div class="fm-avatar" style="margin-left: 0;">{{ farmer_initial or 'F' }}</div>
+        </div>
+    </header>
+
+    <div class="fm-layout">
+
+        <!-- Sidebar -->
+        <aside class="fm-sidebar">
+            <nav>
+                <a href="{{ url_for('farmer_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('my_crops') }}">My crops</a>
+                <a href="{{ url_for('add_crop') }}">Add crop</a>
+                <a href="{{ url_for('farmer_orders') }}">Orders and inquiries</a>
+                <a href="{{ url_for('farmer_reviews') }}">Reviews</a>
+                <a href="{{ url_for('farmer_profile') }}" class="selected">Profile</a>
+                <a href="{{ url_for('farmer_logout') }}">Logout</a>
+            </nav>
+        </aside>
+
+        <main class="fm-main">
+
+            <div class="fm-welcome">
+                <div>
+                    <h1>My profile</h1>
+                    <p>Manage your farm details, location, and account password.</p>
+                </div>
+
+                {% if farmer and farmer.status %}
+                <span class="fm-status competitive">Account: {{ farmer.status }}</span>
+                {% endif %}
+            </div>
+
+            {% if error %}
+            <p class="form-message">{{ error }}</p>
+            {% endif %}
+            {% if success %}
+            <p class="form-message success">{{ success }}</p>
+            {% endif %}
+
+            <div class="ac-content-grid" style="max-width: 100%; margin: 0;">
+
+                <!-- Farm Details Form -->
+                <section class="ac-form-card">
+                    <h2 style="font-size: 18px; margin: 0 0 18px;">Farm and contact details</h2>
+
+                    <form method="POST" action="{{ url_for('farmer_profile') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="profile">
+
+                        <div class="ac-form-grid">
+
+                            <div class="ac-field">
+                                <label for="full_name">Full name</label>
+                                <input type="text" id="full_name" name="full_name" value="{{ farmer.full_name if farmer else '' }}" required>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="mobile">Mobile number</label>
+                                <input type="tel" id="mobile" name="mobile" pattern="[0-9]{10}" maxlength="10" value="{{ farmer.mobile if farmer else '' }}" required>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="email">Email (cannot be changed)</label>
+                                <input type="email" id="email" value="{{ farmer.email if farmer else '' }}" readonly style="background: #f5f6ed;">
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="farm_name">Farm / farmer name</label>
+                                <input type="text" id="farm_name" name="farm_name" value="{{ farmer.farm_name if farmer else '' }}" required>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="state">State</label>
+                                {% set cur_state = farmer.state if farmer else '' %}
+                                <select id="state" name="state" required>
+                                    <option value="">Select state</option>
+                                    {% for st in [
+                                        'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+                                        'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
+                                        'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
+                                        'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan',
+                                        'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh',
+                                        'Uttarakhand', 'West Bengal'
+                                    ] %}
+                                    <option value="{{ st }}" {% if cur_state == st %}selected{% endif %}>{{ st }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="district">District</label>
+                                <input type="text" id="district" name="district" value="{{ farmer.district if farmer else '' }}" required>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="village">Village / town</label>
+                                <input type="text" id="village" name="village" value="{{ farmer.village if farmer else '' }}" required>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="pincode">PIN code</label>
+                                <input type="text" id="pincode" name="pincode" pattern="[0-9]{6}" maxlength="6" value="{{ farmer.pincode if farmer else '' }}" required>
+                            </div>
+
+                        </div>
+
+                        <div class="ac-field ac-full">
+                            <label for="farm_location">Farm location</label>
+                            <input type="text" id="farm_location" name="farm_location" value="{{ farmer.farm_location if farmer else '' }}" required>
+                        </div>
+
+                        <div class="ac-field ac-full">
+                            <label for="main_crops">Main crops grown</label>
+                            <input type="text" id="main_crops" name="main_crops" value="{{ farmer.main_crops if farmer else '' }}" required>
+                        </div>
+
+                        <div class="ac-buttons">
+                            <button type="submit" class="ac-save">Save profile</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Change Password Form -->
+                <section class="ac-form-card">
+                    <h2 style="font-size: 18px; margin: 0 0 18px;">Change password</h2>
+
+                    <form id="farmerPasswordForm" method="POST" action="{{ url_for('farmer_profile') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="password">
+
+                        <div class="ac-field" style="margin-bottom: 14px;">
+                            <label for="current_password">Current password</label>
+                            <input type="password" id="current_password" name="current_password" required>
+                        </div>
+
+                        <div class="ac-field" style="margin-bottom: 14px;">
+                            <label for="new_password">New password</label>
+                            <input type="password" id="new_password" name="new_password" minlength="8" placeholder="Minimum 8 characters" required>
+                        </div>
+
+                        <div class="ac-field" style="margin-bottom: 14px;">
+                            <label for="confirm_password">Confirm new password</label>
+                            <input type="password" id="confirm_password" name="confirm_password" minlength="8" required>
+                        </div>
+
+                        <div class="ac-buttons">
+                            <button type="submit" class="ac-save">Update password</button>
+                        </div>
+                    </form>
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <script>
+        (function () {
+            const pwForm = document.getElementById("farmerPasswordForm");
+            if (!pwForm) return;
+            pwForm.addEventListener("submit", function (event) {
+                const pw = document.getElementById("new_password").value;
+                const cpw = document.getElementById("confirm_password").value;
+                if (pw !== cpw) {
+                    event.preventDefault();
+                    alert("New passwords do not match!");
+                }
+            });
+        })();
+    </script>
+
+</body>
+
+</html>

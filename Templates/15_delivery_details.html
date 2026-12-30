@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Delivery Details - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="delivery-page">
+
+    <!-- HEADER -->
+    <header class="delivery-header">
+
+        <a href="{{ url_for('consumer_cart') }}" class="delivery-brand">
+            <span class="delivery-back">←</span>
+            <strong>Local Market</strong>
+        </a>
+
+        <nav class="delivery-progress">
+
+            <span class="progress-step completed">
+                <b>1</b> Cart
+            </span>
+
+            <span class="progress-line active-line"></span>
+
+            <span class="progress-step active">
+                <b>2</b> Delivery
+            </span>
+
+            <span class="progress-line"></span>
+
+            <span class="progress-step">
+                <b>3</b> Payment
+            </span>
+
+            <span class="progress-line"></span>
+
+            <span class="progress-step">
+                <b>4</b> Confirmed
+            </span>
+
+        </nav>
+
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="delivery-layout">
+
+        <section class="delivery-left">
+
+            <h1>Delivery details</h1>
+
+            <form method="POST" action="{{ url_for('consumer_delivery') }}"
+                  id="deliveryForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                {% if error %}
+                    <div class="delivery-error">
+                        {{ error }}
+                    </div>
+                {% endif %}
+
+
+                <!-- DELIVERY METHOD -->
+                <div class="delivery-card">
+
+                    <h2>How do you want to receive it?</h2>
+
+                    <label class="delivery-option">
+
+                        <input type="radio"
+                               name="delivery_method"
+                               value="home"
+                               {% if delivery_data.get('method', 'home') == 'home' %}
+                               checked
+                               {% endif %}
+                               onchange="updateDeliveryFee()">
+
+                        <span class="delivery-option-text">
+                            <strong>Home delivery</strong>
+                            <small>
+                                Farmer or delivery partner brings it to your address
+                            </small>
+                        </span>
+
+                        <strong class="delivery-option-price">
+                            ₹30
+                        </strong>
+
+                    </label>
+
+
+                    <label class="delivery-option">
+
+                        <input type="radio"
+                               name="delivery_method"
+                               value="pickup"
+                               {% if delivery_data.get('method', 'home') == 'pickup' %}
+                               checked
+                               {% endif %}
+                               onchange="updateDeliveryFee()">
+
+                        <span class="delivery-option-text">
+                            <strong>Pickup from farm</strong>
+                            <small>
+                                {{ pickup_farms or 'Collect directly from the farm location(s) in your order' }}
+                            </small>
+                        </span>
+
+                        <strong class="delivery-option-price">
+                            Free
+                        </strong>
+
+                    </label>
+
+                </div>
+
+
+                <!-- DELIVERY ADDRESS -->
+                <div class="delivery-card">
+
+                    <h2>Delivery address</h2>
+
+                    <div class="delivery-form-grid">
+
+                        <div class="delivery-field">
+
+                            <label>Name</label>
+
+                            <input type="text"
+                                   name="name"
+                                   placeholder="Your full name"
+                                   value="{{ delivery_data.get('name', '') }}"
+                                   maxlength="80">
+
+                        </div>
+
+
+                        <div class="delivery-field">
+
+                            <label>Mobile number</label>
+
+                            <input type="tel"
+                                   name="mobile"
+                                   placeholder="10-digit mobile number"
+                                   value="{{ delivery_data.get('mobile', '') }}"
+                                   maxlength="10"
+                                   inputmode="numeric">
+
+                        </div>
+
+
+                        <div class="delivery-field full-field">
+
+                            <label>Address</label>
+
+                            <input type="text"
+                                   name="address"
+                                   placeholder="House no, street, area"
+                                   value="{{ delivery_data.get('address', '') }}"
+                                   maxlength="200">
+
+                        </div>
+
+
+                        <div class="delivery-field">
+
+                            <label>City</label>
+
+                            <input type="text"
+                                   name="city"
+                                   placeholder="Your city"
+                                   value="{{ delivery_data.get('city', '') }}"
+                                   maxlength="60">
+
+                        </div>
+
+
+                        <div class="delivery-field">
+
+                            <label>PIN code</label>
+
+                            <input type="text"
+                                   name="pincode"
+                                   placeholder="6-digit PIN code"
+                                   value="{{ delivery_data.get('pincode', '') }}"
+                                   maxlength="6"
+                                   inputmode="numeric">
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- DELIVERY TIME -->
+                <div class="delivery-card">
+
+                    <h2>Delivery time</h2>
+
+                    <div class="delivery-form-grid">
+
+                        <div class="delivery-field">
+
+                            <label>Date</label>
+
+                            <select name="date" id="deliveryDateSelect" required>
+                                {% if upcoming_dates %}
+                                    {% for d in upcoming_dates %}
+                                        <option value="{{ d.value if d is mapping else d }}"
+                                        {% if delivery_data.get('date') == (d.value if d is mapping else d) %}selected{% endif %}>
+                                            {{ d.label if d is mapping else d }}
+                                        </option>
+                                    {% endfor %}
+                                {% else %}
+                                    <option value="Tomorrow"
+                                            data-offset="1"
+                                    {% if delivery_data.get('date', 'Tomorrow') == 'Tomorrow' %}selected{% endif %}>
+                                        Tomorrow
+                                    </option>
+
+                                    <option value="Day after tomorrow"
+                                            data-offset="2"
+                                    {% if delivery_data.get('date') == 'Day after tomorrow' %}selected{% endif %}>
+                                        Day after tomorrow
+                                    </option>
+                                {% endif %}
+                            </select>
+
+                        </div>
+
+
+                        <div class="delivery-field">
+
+                            <label>Time slot</label>
+
+                            <select name="time_slot" required>
+
+                                <option value="7 AM to 10 AM"
+                                {% if delivery_data.get('time_slot', '7 AM to 10 AM') == '7 AM to 10 AM' %}selected{% endif %}>
+                                    7 AM to 10 AM
+                                </option>
+
+                                <option value="10 AM to 1 PM"
+                                {% if delivery_data.get('time_slot') == '10 AM to 1 PM' %}selected{% endif %}>
+                                    10 AM to 1 PM
+                                </option>
+
+                                <option value="4 PM to 7 PM"
+                                {% if delivery_data.get('time_slot') == '4 PM to 7 PM' %}selected{% endif %}>
+                                    4 PM to 7 PM
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- RIGHT ORDER SUMMARY -->
+        <aside class="delivery-summary">
+
+            <h2>Order summary</h2>
+
+            {% for item in cart_items %}
+
+                <div class="delivery-summary-row">
+
+                    <span>
+                        {{ item.name }} ({{ item.quantity }} kg)
+                    </span>
+
+                    <span>
+                        ₹{{ item.price * item.quantity }}
+                    </span>
+
+                </div>
+
+            {% endfor %}
+
+
+            {% if discount and discount > 0 %}
+            <div class="delivery-summary-row discount-row">
+
+                <span>Discount 5% applied</span>
+
+                <span>-₹{{ discount }}</span>
+
+            </div>
+            {% endif %}
+
+
+            <div class="delivery-summary-row">
+
+                <span>Delivery</span>
+
+                <span id="deliveryFee">
+                    ₹{{ delivery_fee }}
+                </span>
+
+            </div>
+
+
+            <div class="delivery-total">
+
+                <strong>Total</strong>
+
+                <strong id="deliveryTotal">
+                    ₹{{ total }}
+                </strong>
+
+            </div>
+
+
+            <button type="submit"
+                    form="deliveryForm"
+                    class="delivery-continue">
+
+                Continue to payment
+
+            </button>
+
+        </aside>
+
+    </main>
+
+
+    <!-- UPDATE DELIVERY FEE & DATE LABELS -->
+    <script>
+
+        function updateDeliveryFee() {
+
+            const selected = document.querySelector(
+                'input[name="delivery_method"]:checked'
+            );
+
+            if (!selected) return;
+
+            const fee = selected.value === "home" ? 30 : 0;
+
+            const subtotal = {{ subtotal }};
+            const discount = {{ discount }};
+
+            const total = subtotal - discount + fee;
+
+            document.getElementById("deliveryFee").textContent =
+                "₹" + fee;
+
+            document.getElementById("deliveryTotal").textContent =
+                "₹" + total;
+        }
+
+        document.querySelectorAll("#deliveryDateSelect option[data-offset]").forEach(function (opt) {
+            const offset = Number(opt.dataset.offset || 0);
+            if (offset > 0) {
+                const targetDate = new Date(Date.now() + offset * 86400000);
+                const formatted = targetDate.toLocaleDateString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short"
+                });
+                opt.textContent = opt.value + " (" + formatted + ")";
+            }
+        });
+
+    </script>
+
+</body>
+</html>

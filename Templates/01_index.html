@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Local Farmer Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">🌱 Local Market</div>
+    </header>
+
+    <main class="container">
+
+        <section class="intro">
+
+            <span class="tag">Local Farmer Market Information System</span>
+
+            <h1>Fresh crops. Fair prices.
+                Direct from the farmer.</h1>
+
+            <p>
+                See what is available near you, compare today's
+                local prices and contact the farmer directly,
+                with no middlemen.
+            </p>
+
+        </section>
+
+
+        <section class="roles">
+
+            <h2>Continue as</h2>
+
+            <div class="role-card">
+                <div class="role-icon">🌱</div>
+
+                <div class="role-info">
+                    <h3>Farmer</h3>
+                    <p>List your crops, set prices and receive orders.</p>
+                </div>
+
+                <a href="/login/farmer">Continue →</a>
+            </div>
+
+
+            <div class="role-card">
+                <div class="role-icon">🛒</div>
+
+                <div class="role-info">
+                    <h3>Consumer</h3>
+                    <p>Search crops, check local prices and order fresh produce.</p>
+                </div>
+
+                <a href="/login/consumer">Continue →</a>
+            </div>
+
+
+            <div class="role-card">
+                <div class="role-icon">🛡️</div>
+
+                <div class="role-info">
+                    <h3>Admin</h3>
+                    <p>Verify farmers, manage listings and market prices.</p>
+                </div>
+
+                <a href="/admin/login">Continue →</a>
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

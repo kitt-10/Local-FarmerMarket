@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Order Confirmed - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="confirmation-page">
+
+    <!-- HEADER -->
+    <header class="confirmation-header">
+
+        <a href="{{ url_for('consumer_home') }}"
+           class="confirmation-brand">
+            Local Market
+        </a>
+
+        <div style="display:flex;align-items:center;gap:16px;">
+            <a href="{{ url_for('consumer_orders') }}"
+               class="confirmation-home-link">
+                My orders
+            </a>
+            <a href="{{ url_for('consumer_home') }}"
+               class="confirmation-home-link">
+                Back to home
+            </a>
+        </div>
+
+    </header>
+
+
+    <main class="confirmation-container">
+
+        <!-- SUCCESS BANNER -->
+        <section class="success-banner">
+
+            <div class="success-icon">✓</div>
+
+            <div>
+                <h1>Order placed successfully</h1>
+
+                <p>
+                    Order #{{ order_id }}
+                    · Delivery {{ delivery_date|lower }},
+                    {{ delivery_time }}
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- TWO COLUMN LAYOUT -->
+        <div class="confirmation-grid">
+
+            <!-- DELIVERY STATUS -->
+            <section class="confirmation-card">
+
+                <h2>Delivery status</h2>
+
+                {% if order_status == 'Cancelled' %}
+                    <p class="form-message">This order was cancelled.</p>
+                {% endif %}
+
+                <div class="tracking-timeline">
+
+                    {% if timeline_steps %}
+                        {% for step in timeline_steps %}
+                            {% set step_state = step.state if step.state is defined else ('completed' if step.completed else ('active' if step.active else '')) %}
+                            <div class="tracking-item {{ step_state }} {% if loop.last %}last-item{% endif %}">
+                                <div class="tracking-marker">{% if step_state == 'completed' %}✓{% endif %}</div>
+                                <div>
+                                    <strong>{{ step.title or step.label }}</strong>
+                                    <p>{{ step.subtitle or step.description }}</p>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="tracking-item completed">
+                            <div class="tracking-marker">✓</div>
+                            <div>
+                                <strong>Order placed</strong>
+                                <p>{{ order_time }}</p>
+                            </div>
+                        </div>
+
+                        <div class="tracking-item {% if order_status in ['Confirmed', 'Packed', 'Out for delivery', 'Delivered'] %}completed{% elif order_status == 'Placed' %}active{% endif %}">
+                            <div class="tracking-marker">{% if order_status in ['Confirmed', 'Packed', 'Out for delivery', 'Delivered'] %}✓{% endif %}</div>
+                            <div>
+                                <strong>Farmer confirming</strong>
+                                <p>Farmer will confirm your order shortly</p>
+                            </div>
+                        </div>
+
+                        <div class="tracking-item {% if order_status in ['Packed', 'Out for delivery', 'Delivered'] %}completed{% elif order_status == 'Confirmed' %}active{% endif %}">
+                            <div class="tracking-marker">{% if order_status in ['Packed', 'Out for delivery', 'Delivered'] %}✓{% endif %}</div>
+                            <div>
+                                <strong>Packed and ready</strong>
+                                <p>Harvested fresh on the delivery day</p>
+                            </div>
+                        </div>
+
+                        <div class="tracking-item {% if order_status in ['Out for delivery', 'Delivered'] %}completed{% elif order_status == 'Packed' %}active{% endif %}">
+                            <div class="tracking-marker">{% if order_status in ['Out for delivery', 'Delivered'] %}✓{% endif %}</div>
+                            <div>
+                                <strong>Out for delivery</strong>
+                                <p>You get a call before arrival</p>
+                            </div>
+                        </div>
+
+                        <div class="tracking-item last-item {% if order_status == 'Delivered' %}completed{% elif order_status == 'Out for delivery' %}active{% endif %}">
+                            <div class="tracking-marker">{% if order_status == 'Delivered' %}✓{% endif %}</div>
+                            <div>
+                                <strong>Delivered</strong>
+                                <p>Rate the farmer after delivery</p>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+
+            </section>
+
+
+            <!-- RIGHT SIDE -->
+            <div class="confirmation-right">
+
+                <!-- FARMER DETAILS -->
+                <section class="confirmation-card farmer-card">
+
+                    <h2>Your farmer{% if farmers and farmers|length > 1 %}s{% endif %}</h2>
+
+                    {% if farmers %}
+                        {% for f in farmers %}
+                            <div style="{% if not loop.last %}margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #edf0e9;{% endif %}">
+                                <div class="farmer-information">
+                                    <div class="farmer-avatar">{{ (f.farm_name or f.full_name or 'F')[0]|upper }}</div>
+                                    <div>
+                                        <strong>{{ f.farm_name or f.full_name }}</strong>
+                                        <p>{{ f.district or '' }}{% if f.state %}, {{ f.state }}{% endif %}</p>
+                                    </div>
+                                </div>
+
+                                {% if f.mobile %}
+                                <div class="farmer-actions">
+                                    <a href="tel:{{ f.mobile }}"
+                                       style="flex:1;text-align:center;text-decoration:none;padding:9px 12px;border-radius:8px;border:1px solid #d4d8ce;background:#ffffff;color:#28633a;font-size:12px;font-weight:bold;">
+                                        Call farmer
+                                    </a>
+
+                                    <a href="https://wa.me/91{{ f.mobile }}"
+                                       target="_blank"
+                                       rel="noopener"
+                                       style="flex:1;text-align:center;text-decoration:none;padding:9px 12px;border-radius:8px;border:1px solid #287b38;background:#287b38;color:#ffffff;font-size:12px;font-weight:bold;">
+                                        WhatsApp
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p style="font-size:13px;color:#687269;">
+                            Your order has been routed to the local farmer(s).
+                        </p>
+                    {% endif %}
+
+                </section>
+
+
+                <!-- ORDER DETAILS -->
+                <section class="confirmation-card order-details-card">
+
+                    <h2>Order details</h2>
+
+                    {% for item in order_items %}
+
+                    <div class="confirmation-row">
+
+                        <span>
+                            {{ item.name }} ({{ item.quantity }} kg)
+                        </span>
+
+                        <span>₹{{ item.amount if item.amount is defined else item.subtotal }}</span>
+
+                    </div>
+
+                    {% endfor %}
+
+
+                    {% if discount and discount > 0 %}
+                    <div class="confirmation-row discount-text">
+
+                        <span>Discount 5%</span>
+
+                        <span>-₹{{ discount }}</span>
+
+                    </div>
+                    {% endif %}
+
+
+                    <div class="confirmation-row">
+
+                        <span>Delivery</span>
+
+                        <span>₹{{ delivery_fee }}</span>
+
+                    </div>
+
+
+                    <div class="confirmation-total">
+
+                        <strong>
+                            Total paid ({{ payment_label }})
+                        </strong>
+
+                        <strong>₹{{ total }}</strong>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </div>
+
+
+        <!-- BOTTOM BUTTONS -->
+        <div class="confirmation-buttons">
+
+            <a href="{{ url_for('consumer_orders') }}"
+               class="continue-shopping-btn">
+                My orders
+            </a>
+
+            <a href="{{ url_for('consumer_categories') }}"
+               class="go-home-btn">
+                Continue shopping
+            </a>
+
+            <a href="{{ url_for('consumer_home') }}"
+               class="go-home-btn">
+                Go to home
+            </a>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

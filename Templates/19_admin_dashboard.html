@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="admin-dashboard-page">
+
+    <aside class="ad-sidebar">
+
+        <div class="ad-brand">
+            <div class="ad-brand-icon">🛡</div>
+            <div>
+                <strong>Local Market</strong>
+                <small>Admin panel</small>
+            </div>
+        </div>
+
+        <nav class="ad-navigation">
+            <a href="{{ url_for('admin_dashboard') }}"
+               class="ad-nav-link active">Dashboard</a>
+
+            <a href="{{ url_for('admin_farmers_users') }}"
+               class="ad-nav-link">Farmers and users</a>
+
+            <a href="{{ url_for('admin_crops_prices') }}"
+               class="ad-nav-link">Crops and listings</a>
+
+            <a href="{{ url_for('admin_market_prices') }}"
+               class="ad-nav-link">Market prices</a>
+
+            <a href="{{ url_for('admin_orders') }}"
+               class="ad-nav-link">Orders</a>
+
+            <a href="{{ url_for('admin_reports') }}"
+               class="ad-nav-link">Reports</a>
+
+            <a href="{{ url_for('admin_logout') }}"
+               class="ad-nav-link">Logout</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="ad-main">
+
+        <header class="ad-page-header">
+            <h1>Admin dashboard</h1>
+            <p>Overview of the platform.</p>
+        </header>
+
+
+        <!-- SUMMARY CARDS -->
+
+        <section class="ad-summary-card">
+
+            <div class="ad-stat">
+                <span>Farmers</span>
+                <strong>{{ stats.farmers }}</strong>
+            </div>
+
+            <div class="ad-stat">
+                <span>Consumers</span>
+                <strong>{{ stats.consumers }}</strong>
+            </div>
+
+            <div class="ad-stat">
+                <span>Active listings</span>
+                <strong>{{ stats.listings }}</strong>
+            </div>
+
+            <div class="ad-stat">
+                <span>Orders today</span>
+                <strong>{{ stats.orders }}</strong>
+            </div>
+
+            <div class="ad-stat ad-pending-stat">
+                <span>Pending approvals</span>
+                <strong>{{ stats.pending }}</strong>
+            </div>
+
+            <div class="ad-stat">
+                <span>Open reports</span>
+                <strong>{{ stats.open_reports|default(0) }}</strong>
+            </div>
+
+        </section>
+
+
+        <!-- CHART AND APPROVALS -->
+
+        <section class="ad-middle-grid">
+
+            <div class="ad-panel" id="orders">
+
+                <h2>Orders in the last 7 days</h2>
+
+                <div class="ad-chart">
+
+                    {% for item in chart_values %}
+                    <div class="ad-chart-column">
+
+                        <strong>{{ item.count if item.count is defined else item.value }}</strong>
+
+                        <div class="ad-bar"
+                             style="height: {{ item.height_pct if item.height_pct is defined else (item.value * 2) }}%;">
+                        </div>
+
+                        <span>{{ item.label if item.label is defined else item.day }}</span>
+
+                    </div>
+                    {% else %}
+                    <p style="color:#687269;font-size:13px;margin:auto;">No orders in the last 7 days.</p>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+            <div class="ad-panel" id="farmers">
+
+                <div class="ad-panel-heading">
+                    <h2>Pending farmer approvals</h2>
+                    <a href="{{ url_for('admin_farmers_users', tab='Pending') }}">View all</a>
+                </div>
+
+                {% for farmer in pending_farmers %}
+                <div class="ad-approval-item">
+                    <div>
+                        <strong>{{ farmer.full_name }}</strong>
+                        <span>{{ farmer.district }}{% if farmer.state %}, {{ farmer.state }}{% endif %}</span>
+                    </div>
+                    <form method="GET" action="{{ url_for('admin_farmers_users') }}" style="margin:0;">
+                        <input type="hidden" name="tab" value="Pending">
+                        <button type="submit">Review</button>
+                    </form>
+                </div>
+                {% else %}
+                <p style="color:#687269;font-size:13px;padding:10px 0;">No pending farmer approvals.</p>
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <!-- REPORTED LISTINGS -->
+
+        <section class="ad-panel ad-reported-panel" id="listings">
+
+            <div class="ad-panel-heading">
+                <h2>Reported or flagged listings</h2>
+                <a href="{{ url_for('admin_reports') }}">View reports</a>
+            </div>
+
+            {% for item in reported_listings %}
+            <div class="ad-reported-item">
+
+                <div class="ad-reported-info">
+                    <strong>{{ item.crop_name }}{% if item.freshness_type %} ({{ item.freshness_type }}){% endif %} at ₹{{ item.price_per_kg }}/kg</strong>
+                    <span>{{ item.reason or 'Flagged for review' }}{% if item.farmer_name %} · {{ item.farmer_name }}{% endif %}</span>
+                </div>
+
+                <span class="ad-status">{{ item.status or 'Needs review' }}</span>
+
+                <form method="GET" action="{{ url_for('admin_crops_prices') }}" style="margin:0;">
+                    <button type="submit">Open</button>
+                </form>
+
+            </div>
+            {% else %}
+            <p style="color:#687269;font-size:13px;padding:10px 0;">No reported or flagged listings right now.</p>
+            {% endfor %}
+
+        </section>
+
+    </main>
+
+</body>
+</html>

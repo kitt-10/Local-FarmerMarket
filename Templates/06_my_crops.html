@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Crops - Local Market</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="my-crops-page">
+
+    <!-- Header -->
+    <header class="mc-header">
+        <div class="mc-logo">🌱 Local Market</div>
+        <span class="mc-role">Farmer</span>
+
+        <div class="ch-header-actions" style="margin-left: auto;">
+            <a href="{{ url_for('farmer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position: relative; text-decoration: none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                <span class="notif-badge" style="position: absolute; top: -5px; right: -5px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <div class="mc-avatar" style="margin-left: 0;">{{ farmer_initial or 'F' }}</div>
+        </div>
+    </header>
+
+    <div class="mc-layout">
+
+        <!-- Sidebar -->
+        <aside class="mc-sidebar">
+            <nav>
+                <a href="{{ url_for('farmer_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('my_crops') }}" class="active">My crops</a>
+                <a href="{{ url_for('add_crop') }}">Add crop</a>
+                <a href="{{ url_for('farmer_orders') }}">Orders and inquiries</a>
+                <a href="{{ url_for('farmer_reviews') }}">Reviews</a>
+                <a href="{{ url_for('farmer_profile') }}">Profile</a>
+                <a href="{{ url_for('farmer_logout') }}">Logout</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="mc-main">
+
+            <div class="mc-heading">
+                <div>
+                    <h1>My crops</h1>
+                    <p>Customers see these available listings in their search.</p>
+                </div>
+
+                <a href="{{ url_for('add_crop') }}" class="mc-add-btn">
+                    + Add new crop
+                </a>
+            </div>
+
+            {% if error %}
+            <p class="form-message">{{ error }}</p>
+            {% endif %}
+            {% if success %}
+            <p class="form-message success">{{ success }}</p>
+            {% endif %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for cat, msg in messages %}
+                        <p class="form-message {% if cat == 'success' %}success{% endif %}">{{ msg }}</p>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% if crops %}
+            <div class="afu-toolbar" style="margin-bottom: 20px;">
+                <input type="search"
+                       id="mcSearch"
+                       placeholder="Search your crops..."
+                       style="height: 36px; padding: 0 12px; border: 1px solid #cdd2c8; border-radius: 9px; background: #ffffff; font-size: 13px; min-width: 220px;">
+
+                <div class="afu-tabs">
+                    <select id="mcStatusFilter"
+                            aria-label="Filter by status"
+                            style="height: 36px; padding: 0 10px; border: 1px solid #cdd2c8; border-radius: 9px; background: #ffffff; font-size: 13px;">
+                        <option value="all">All statuses</option>
+                        <option value="Available">Available</option>
+                        <option value="Out of stock">Out of stock</option>
+                    </select>
+
+                    <select id="mcCategoryFilter"
+                            aria-label="Filter by category"
+                            style="height: 36px; padding: 0 10px; border: 1px solid #cdd2c8; border-radius: 9px; background: #ffffff; font-size: 13px;">
+                        <option value="all">All categories</option>
+                        {% for cat in crops|map(attribute='category')|unique %}
+                            {% if cat %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Crop Cards -->
+            <section class="mc-grid" id="mcGrid">
+
+                {% for crop in crops %}
+                {% set is_avail = (crop.availability == 'Available' and crop.quantity_kg > 0) %}
+                {% set photo_url = crop_photo_url(crop.photo) %}
+                {% set cname = crop.crop_name|lower %}
+
+                <article class="mc-card"
+                         data-name="{{ cname }}"
+                         data-status="{{ 'Available' if is_avail else 'Out of stock' }}"
+                         data-category="{{ crop.category or '' }}">
+
+                    <div class="mc-image {% if not photo_url and cname in ['tomato', 'banana', 'potato', 'orange'] %}{{ cname }}{% endif %}">
+                        {% if photo_url %}
+                        <img src="{{ photo_url }}" alt="{{ crop.crop_name }}" class="crop-photo-img">
+                        {% elif cname == 'tomato' %}
+                        🍅
+                        {% elif cname == 'banana' %}
+                        🍌
+                        {% elif cname == 'potato' %}
+                        🥔
+                        {% elif cname == 'orange' %}
+                        🍊
+                        {% elif cname == 'coconut' %}
+                        🥥
+                        {% else %}
+                        🌱
+                        {% endif %}
+                    </div>
+
+                    <div class="mc-card-content">
+
+                        <div class="mc-title-row">
+                            <h2>{{ crop.crop_name }} ({{ crop.freshness_type or 'Regular' }})</h2>
+
+                            {% if is_avail %}
+                            <span class="mc-available">Available</span>
+                            {% else %}
+                            <span class="mc-out">Out of stock</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="mc-harvest">
+                            Harvested: {{ crop.harvest_date or 'Not specified' }}
+                        </p>
+
+                        <p class="mc-price">
+                            ₹{{ crop.price_per_kg }}/kg ·
+                            {{ crop.quantity_kg }} kg in stock
+                        </p>
+
+                        <p class="mc-location">
+                            {{ crop.pickup_location or 'Location not specified' }}
+                        </p>
+
+                        <div class="mc-actions">
+                            <a href="{{ url_for('edit_crop', crop_id=crop.crop_id) }}"
+                               class="mc-edit"
+                               style="flex: 1; padding: 9px; border-radius: 7px; font-weight: bold; text-align: center; text-decoration: none; font-size: 13px;">
+                                Edit
+                            </a>
+                            <form method="POST" action="{{ url_for('delete_crop', crop_id=crop.crop_id) }}" onsubmit="return confirm('Delete this crop listing?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="mc-delete">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+
+                {% else %}
+
+                <p>No crops listed yet. Click "Add new crop" to get started.</p>
+
+                {% endfor %}
+
+            </section>
+
+            <p id="mcEmpty" style="display: none; color: #758078; margin-top: 20px; font-size: 14px;">
+                No matching crops found.
+            </p>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const search = document.getElementById("mcSearch");
+            const statusFilter = document.getElementById("mcStatusFilter");
+            const categoryFilter = document.getElementById("mcCategoryFilter");
+            const emptyMsg = document.getElementById("mcEmpty");
+
+            if (!search || !statusFilter || !categoryFilter) return;
+
+            function filterCrops() {
+                const q = search.value.trim().toLowerCase();
+                const st = statusFilter.value;
+                const cat = categoryFilter.value;
+                const cards = document.querySelectorAll("#mcGrid .mc-card");
+                let visible = 0;
+
+                cards.forEach(function (card) {
+                    const matchName = !q || card.dataset.name.includes(q);
+                    const matchStatus = st === "all" || card.dataset.status === st;
+                    const matchCategory = cat === "all" || card.dataset.category === cat;
+                    const show = matchName && matchStatus && matchCategory;
+                    card.style.display = show ? "" : "none";
+                    if (show) visible++;
+                });
+
+                if (emptyMsg) {
+                    emptyMsg.style.display = visible === 0 && cards.length > 0 ? "block" : "none";
+                }
+            }
+
+            search.addEventListener("input", filterCrops);
+            statusFilter.addEventListener("change", filterCrops);
+            categoryFilter.addEventListener("change", filterCrops);
+        })();
+    </script>
+
+</body>
+
+</html>

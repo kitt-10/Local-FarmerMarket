@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categories - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="consumer-categories-page">
+
+    <!-- HEADER -->
+    <header class="cc-header">
+
+        <a href="{{ url_for('consumer_home') }}" class="cc-brand">
+            <span class="cc-logo">🌱</span>
+            <span>Local Market</span>
+        </a>
+
+        <div class="cc-search">
+            <input type="search"
+                   id="ccSearch"
+                   placeholder="Search crops or locations">
+        </div>
+
+        <div class="cc-actions">
+
+            <a href="{{ url_for('consumer_notifications') }}"
+               class="cc-circle"
+               aria-label="Notifications"
+               style="position:relative;text-decoration:none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{{ url_for('consumer_cart') }}"
+               class="cc-circle"
+               aria-label="Cart"
+               style="position:relative;text-decoration:none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 3h2l2.5 12h10.8l2.2-8H6"/>
+                    <circle cx="9" cy="19" r="1.5"/>
+                    <circle cx="17" cy="19" r="1.5"/>
+                </svg>
+                {% if cart_count and cart_count > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ cart_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="cc-avatar">{{ consumer_initial or ('G' if is_guest else 'C') }}</div>
+
+        </div>
+    </header>
+
+
+    <div class="cc-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="cc-sidebar">
+
+            <nav class="cc-nav">
+
+                <a href="{{ url_for('consumer_home') }}" class="cc-nav-link">
+                    Home
+                </a>
+
+                <a href="{{ url_for('consumer_categories') }}"
+                   class="cc-nav-link active">
+                    Categories
+                </a>
+
+                <a href="{{ url_for('consumer_orders') }}" class="cc-nav-link">
+                    My orders
+                </a>
+
+                <a href="{{ url_for('consumer_local_prices') }}" class="cc-nav-link">
+                    Local prices
+                </a>
+
+                <a href="{{ url_for('consumer_profile') }}" class="cc-nav-link">
+                    Profile
+                </a>
+
+                <a href="{{ url_for('consumer_help') }}" class="cc-nav-link">
+                    Help
+                </a>
+
+                {% if is_guest %}
+                    <a href="{{ url_for('consumer_login') }}" class="cc-nav-link">
+                        Login
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('consumer_logout') }}" class="cc-nav-link">
+                        Logout
+                    </a>
+                {% endif %}
+
+            </nav>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="cc-main">
+
+            {% if is_guest %}
+                <div class="guest-banner">
+                    <span>You are browsing as a guest. Sign in to place orders.</span>
+                    <a href="{{ url_for('consumer_login') }}">Login / Register</a>
+                </div>
+            {% endif %}
+
+            <!-- PAGE HEADING -->
+            <div class="cc-heading">
+
+                <h1>Categories</h1>
+
+                <div class="cc-filters">
+
+                    <select id="ccSort" aria-label="Sort crops">
+                        <option value="newest">Sort: Newest</option>
+                        <option value="low">Sort: Lowest price</option>
+                        <option value="high">Sort: Highest price</option>
+                        <option value="fresh">Sort: Freshest first</option>
+                        <option value="location">Sort: Location</option>
+                    </select>
+
+                    <select id="ccFreshness" aria-label="Filter freshness">
+                        <option value="all">All freshness</option>
+                        <option value="fresh">Fresh only</option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            {% for group in categories %}
+            <section class="cc-section">
+                <h2>{{ group.name }}</h2>
+                <div class="cc-grid">
+                    {% for crop in group.crops %}
+                    {% set photo_url = crop_photo_url(crop.photo) %}
+                    {% set is_fresh = 1 if 'fresh' in (crop.freshness_type or '')|lower else 0 %}
+                    <a class="cc-card"
+                       href="{{ url_for('consumer_search', crop=crop.crop_name) }}"
+                       data-name="{{ crop.crop_name|lower }}"
+                       data-price="{{ crop.price_per_kg }}"
+                       data-fresh="{{ is_fresh }}"
+                       data-location="{{ (crop.pickup_location or '')|lower }}"
+                       data-idx="{{ loop.index0 }}"
+                       style="text-decoration:none;color:inherit">
+                        <div class="cc-photo">
+                            {% if photo_url %}
+                                <img src="{{ photo_url }}" alt="{{ crop.crop_name }}" class="crop-photo-img">
+                            {% elif 'tomato' in crop.crop_name|lower %}
+                                <span style="font-size:36px;">🍅</span>
+                            {% elif 'banana' in crop.crop_name|lower %}
+                                <span style="font-size:36px;">🍌</span>
+                            {% elif 'potato' in crop.crop_name|lower %}
+                                <span style="font-size:36px;">🥔</span>
+                            {% elif 'orange' in crop.crop_name|lower %}
+                                <span style="font-size:36px;">🍊</span>
+                            {% else %}
+                                <span>{{ crop.crop_name }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="cc-info">
+                            <h3>{{ crop.crop_name }}</h3>
+                            <p>{{ crop.freshness_type or 'Fresh' }} · {{ crop.quantity_kg }} kg available</p>
+                            <div class="cc-price"><strong>₹{{ crop.price_per_kg }}</strong><span>/kg</span></div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </section>
+            {% else %}
+            <section class="cc-section">
+                <h2>No crop listings yet</h2>
+                <p>Available crop listings will appear here after farmers add them.</p>
+            </section>
+            {% endfor %}
+
+            <p class="cc-empty" id="ccEmpty" hidden>
+                No matching crops found.
+            </p>
+
+        </main>
+
+    </div>
+
+
+    <!-- PAGE INTERACTIONS -->
+    <script>
+
+        const search = document.getElementById("ccSearch");
+        const sort = document.getElementById("ccSort");
+        const freshnessFilter = document.getElementById("ccFreshness");
+
+        const sections = document.querySelectorAll(".cc-section");
+        const emptyMessage = document.getElementById("ccEmpty");
+
+        function updateCategories() {
+
+            const query = search.value.trim().toLowerCase();
+            const onlyFresh = freshnessFilter.value === "fresh";
+
+            let visibleCount = 0;
+
+            sections.forEach(section => {
+
+                const grid = section.querySelector(".cc-grid");
+                if (!grid) return;
+
+                const cards = Array.from(
+                    section.querySelectorAll(".cc-card")
+                );
+
+                cards.forEach(card => {
+
+                    const matchesQuery =
+                        card.dataset.name.includes(query) ||
+                        card.dataset.location.includes(query);
+                    const matchesFresh =
+                        !onlyFresh || card.dataset.fresh === "1";
+
+                    const show = matchesQuery && matchesFresh;
+                    card.style.display = show ? "block" : "none";
+
+                    if (show) visibleCount++;
+
+                });
+
+                const visibleCards = cards.filter(
+                    card => card.style.display !== "none"
+                );
+
+                if (sort.value === "low") {
+                    visibleCards.sort((a, b) =>
+                        Number(a.dataset.price) - Number(b.dataset.price)
+                    );
+                } else if (sort.value === "high") {
+                    visibleCards.sort((a, b) =>
+                        Number(b.dataset.price) - Number(a.dataset.price)
+                    );
+                } else if (sort.value === "fresh") {
+                    visibleCards.sort((a, b) =>
+                        Number(b.dataset.fresh) - Number(a.dataset.fresh)
+                    );
+                } else if (sort.value === "location") {
+                    visibleCards.sort((a, b) =>
+                        a.dataset.location.localeCompare(b.dataset.location)
+                    );
+                } else {
+                    visibleCards.sort((a, b) =>
+                        Number(a.dataset.idx) - Number(b.dataset.idx)
+                    );
+                }
+
+                visibleCards.forEach(card => {
+                    grid.appendChild(card);
+                });
+
+                section.style.display = visibleCards.length > 0 ? "block" : "none";
+
+            });
+
+            if (sections.length > 0) {
+                emptyMessage.hidden = visibleCount > 0;
+            }
+
+        }
+
+        search.addEventListener("input", updateCategories);
+
+        search.addEventListener("keydown", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                const crop = search.value.trim();
+                if (crop !== "") {
+                    window.location.href =
+                        "{{ url_for('consumer_search') }}?crop=" + encodeURIComponent(crop);
+                }
+            }
+        });
+
+        sort.addEventListener("change", updateCategories);
+        freshnessFilter.addEventListener("change", updateCategories);
+
+    </script>
+
+</body>
+</html>

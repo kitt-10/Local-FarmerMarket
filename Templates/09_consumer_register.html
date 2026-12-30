@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create New Account | Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="consumer-register-page">
+
+    <!-- TOP LOGO -->
+    <header class="cr-header">
+        <div class="cr-logo">
+            <span class="cr-logo-icon">🌱</span>
+            <span>Local Market</span>
+        </div>
+    </header>
+
+    <!-- REGISTRATION CARD -->
+    <main class="cr-main">
+
+        <section class="cr-card">
+
+            <h1>Create new account</h1>
+
+            <p class="cr-subtitle">
+                We use your location to show local crop prices and nearby farmers.
+            </p>
+
+            {% if error %}
+                <div class="cr-error">{{ error }}</div>
+            {% endif %}
+
+            {% if success %}
+                <div class="cr-success">{{ success }}
+                    <a href="{{ url_for('consumer_login') }}">Login here</a>
+                </div>
+            {% endif %}
+
+            {% set fd = form_data if form_data is defined and form_data else request.form %}
+
+            <form action="{{ url_for('consumer_register') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="cr-grid">
+
+                    <!-- NAME -->
+                    <div class="cr-field">
+                        <label for="name">Name</label>
+                        <input type="text"
+                               id="name"
+                               name="name"
+                               placeholder="Your full name"
+                               value="{{ fd.get('name', '') }}"
+                               required>
+                    </div>
+
+                    <!-- MOBILE -->
+                    <div class="cr-field">
+                        <label for="mobile">Mobile number</label>
+                        <input type="tel"
+                               id="mobile"
+                               name="mobile"
+                               placeholder="10-digit mobile number"
+                               pattern="[0-9]{10}"
+                               maxlength="10"
+                               value="{{ fd.get('mobile', '') }}"
+                               required>
+                    </div>
+
+                    <!-- EMAIL -->
+                    <div class="cr-field">
+                        <label for="email">Email</label>
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               placeholder="you@example.com"
+                               value="{{ fd.get('email', '') }}"
+                               required>
+                    </div>
+
+                    <!-- PIN CODE -->
+                    <div class="cr-field">
+                        <label for="pincode">PIN code</label>
+                        <input type="text"
+                               id="pincode"
+                               name="pincode"
+                               placeholder="6-digit PIN code"
+                               pattern="[0-9]{6}"
+                               maxlength="6"
+                               value="{{ fd.get('pincode', '') }}"
+                               required>
+                    </div>
+
+                    <!-- STATE -->
+                    <div class="cr-field">
+                        <label for="state">State</label>
+                        {% set selected_state = fd.get('state', '') %}
+                        <select id="state" name="state" required>
+                            <option value="">Select state</option>
+                            {% for st in [
+                                'Andhra Pradesh', 'Assam', 'Bihar', 'Delhi', 'Goa',
+                                'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
+                                'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra',
+                                'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu',
+                                'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'
+                            ] %}
+                            <option value="{{ st }}" {% if selected_state == st %}selected{% endif %}>{{ st }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- CITY -->
+                    <div class="cr-field">
+                        <label for="city">City</label>
+                        <select id="city" name="city" required>
+                            <option value="">Select city</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <!-- LOCATION -->
+                <div class="cr-field cr-location">
+                    <label for="location">Location</label>
+
+                    <input type="text"
+                           id="location"
+                           name="location"
+                           placeholder="Area or street, or use my current location"
+                           value="{{ fd.get('location', '') }}"
+                           required>
+
+                    <small>
+                        Your state and city decide which local prices appear on your dashboard.
+                    </small>
+                </div>
+
+                <!-- PASSWORD -->
+                <div class="cr-grid cr-password">
+
+                    <div class="cr-field">
+                        <label for="password">Password</label>
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               placeholder="Minimum 8 characters"
+                               minlength="8"
+                               required>
+                    </div>
+
+                    <div class="cr-field">
+                        <label for="confirm_password">Confirm password</label>
+                        <input type="password"
+                               id="confirm_password"
+                               name="confirm_password"
+                               placeholder="Re-enter password"
+                               minlength="8"
+                               required>
+                    </div>
+
+                </div>
+
+                <!-- BUTTON -->
+                <div class="cr-actions">
+
+                    <button type="submit" class="cr-create-btn">
+                        Create account
+                    </button>
+
+                    <span>
+                        Already have an account?
+                        <a href="{{ url_for('consumer_login') }}">Login</a>
+                    </span>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    <script>
+        const cityOptions = {
+            "Karnataka": ["Bengaluru", "Mysuru", "Mangaluru", "Hubballi", "Belagavi", "Udupi"],
+            "Kerala": ["Kochi", "Thiruvananthapuram", "Kozhikode", "Thrissur", "Kollam", "Ernakulam"],
+            "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai", "Salem", "Tiruchirappalli"],
+            "Telangana": ["Hyderabad", "Warangal", "Karimnagar", "Nizamabad"],
+            "Andhra Pradesh": ["Visakhapatnam", "Vijayawada", "Guntur", "Tirupati"],
+            "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik", "Kolhapur"],
+            "Goa": ["Panaji", "Margao", "Mapusa"],
+            "Delhi": ["New Delhi"],
+            "Gujarat": ["Ahmedabad", "Surat", "Vadodara", "Rajkot"],
+            "West Bengal": ["Kolkata", "Howrah", "Siliguri"],
+            "Rajasthan": ["Jaipur", "Jodhpur", "Udaipur"],
+            "Punjab": ["Amritsar", "Ludhiana", "Jalandhar"],
+            "Uttar Pradesh": ["Lucknow", "Kanpur", "Varanasi", "Agra"],
+            "Madhya Pradesh": ["Bhopal", "Indore", "Gwalior"],
+            "Bihar": ["Patna", "Gaya", "Muzaffarpur"],
+            "Assam": ["Guwahati", "Dibrugarh"],
+            "Haryana": ["Gurugram", "Faridabad", "Panipat"],
+            "Himachal Pradesh": ["Shimla", "Dharamshala"],
+            "Jharkhand": ["Ranchi", "Jamshedpur"],
+            "Odisha": ["Bhubaneswar", "Cuttack"],
+            "Uttarakhand": ["Dehradun", "Haridwar"]
+        };
+
+        const stateSelect = document.getElementById("state");
+        const citySelect = document.getElementById("city");
+        const initialCity = {{ fd.get('city', '') | tojson }};
+
+        function populateCities(selectedState, selectedCity) {
+            const cities = cityOptions[selectedState] || [];
+            citySelect.innerHTML = '<option value="">Select city</option>';
+
+            if (!selectedState) return;
+
+            cities.forEach(function (city) {
+                const option = document.createElement("option");
+                option.value = city;
+                option.textContent = city;
+                if (selectedCity && city === selectedCity) {
+                    option.selected = true;
+                }
+                citySelect.appendChild(option);
+            });
+
+            if (selectedCity && !cities.includes(selectedCity) && selectedCity !== "Other") {
+                const customOption = document.createElement("option");
+                customOption.value = selectedCity;
+                customOption.textContent = selectedCity;
+                customOption.selected = true;
+                citySelect.appendChild(customOption);
+            }
+
+            const otherOption = document.createElement("option");
+            otherOption.value = "Other";
+            otherOption.textContent = "Other";
+            if (selectedCity === "Other") {
+                otherOption.selected = true;
+            }
+            citySelect.appendChild(otherOption);
+        }
+
+        stateSelect.addEventListener("change", function () {
+            populateCities(this.value, "");
+        });
+
+        if (stateSelect.value) {
+            populateCities(stateSelect.value, initialCity);
+        }
+
+        document.querySelector("form").addEventListener("submit", function(e) {
+            const password = document.getElementById("password").value;
+            const confirmPassword =
+                document.getElementById("confirm_password").value;
+
+            if (password !== confirmPassword) {
+                e.preventDefault();
+                alert("Passwords do not match.");
+            }
+        });
+    </script>
+
+</body>
+</html>

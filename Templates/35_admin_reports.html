@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Admin</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="admin-dashboard-page">
+
+    <aside class="ad-sidebar">
+
+        <div class="ad-brand">
+            <div class="ad-brand-icon">🛡</div>
+            <div>
+                <strong>Local Market</strong>
+                <small>Admin panel</small>
+            </div>
+        </div>
+
+        <nav class="admin-sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_farmers_users') }}">Farmers and users</a>
+            <a href="{{ url_for('admin_crops_prices') }}">Crops and listings</a>
+            <a href="{{ url_for('admin_market_prices') }}">Market prices</a>
+            <a href="{{ url_for('admin_orders') }}">Orders</a>
+            <span class="current-page">Reports</span>
+            <a href="{{ url_for('admin_logout') }}">Logout</a>
+        </nav>
+
+    </aside>
+
+
+    <main class="ad-main">
+
+        <header class="ad-page-header">
+            <h1>Reports &amp; analytics</h1>
+            <p>Order volume, top-selling crops, and flagged listing reports.</p>
+        </header>
+
+        {% if error %}
+            <div class="admin-message admin-error">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+            <div class="admin-message admin-success">{{ success }}</div>
+        {% endif %}
+
+
+        <!-- ORDER STATS SUMMARY -->
+        <section class="ad-summary-card">
+
+            <div class="ad-stat">
+                <span>Total orders</span>
+                <strong>{{ order_stats.total_orders|default(0) }}</strong>
+            </div>
+
+            <div class="ad-stat">
+                <span>Delivered</span>
+                <strong>{{ order_stats.delivered_orders|default(0) }}</strong>
+            </div>
+
+            <div class="ad-stat">
+                <span>Total revenue</span>
+                <strong>₹{{ order_stats.total_revenue|default(0) }}</strong>
+            </div>
+
+            <div class="ad-stat">
+                <span>Pending reports</span>
+                <strong>{{ order_stats.pending_reports|default(0) }}</strong>
+            </div>
+
+        </section>
+
+
+        <!-- 7-DAY ORDERS CHART + TOP CROPS -->
+        <section class="ad-middle-grid">
+
+            <div class="ad-panel">
+                <h2>Orders in the last 7 days</h2>
+
+                <div class="ad-chart">
+                    {% for item in chart_values %}
+                    <div class="ad-chart-column">
+                        <strong>{{ item.count if item.count is defined else item.value }}</strong>
+                        <div class="ad-bar"
+                             style="height: {{ item.height_pct if item.height_pct is defined else (item.value * 2) }}%;">
+                        </div>
+                        <span>{{ item.label if item.label is defined else item.day }}</span>
+                    </div>
+                    {% else %}
+                    <p style="color:#687269;font-size:13px;margin:auto;">No order data in the last 7 days.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="ad-panel">
+                <h2>Top ordered crops</h2>
+
+                <div class="acp-table-scroll">
+                    <table class="acp-table" style="min-width:0;">
+                        <thead>
+                            <tr>
+                                <th>Crop</th>
+                                <th>Orders</th>
+                                <th>Quantity</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for crop in top_crops %}
+                            <tr>
+                                <td><strong>{{ crop.crop_name }}</strong></td>
+                                <td>{{ crop.order_count|default(0) }}</td>
+                                <td>{{ crop.total_kg|default(0) }} kg</td>
+                                <td>₹{{ crop.revenue|default(0) }}</td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4">No crop order data yet.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- FLAGGED LISTING REPORTS -->
+        <section class="acp-listings-card">
+
+            <div class="acp-section-heading" style="margin-bottom:12px;">
+                <h2>Listing reports</h2>
+                <span class="acp-flag-count">{{ order_stats.pending_reports|default(0) }} pending</span>
+            </div>
+
+            <div class="acp-table-scroll">
+                <table class="acp-table">
+                    <thead>
+                        <tr>
+                            <th>Crop</th>
+                            <th>Farmer</th>
+                            <th>Reported by</th>
+                            <th>Reason</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for report in reports %}
+                        <tr>
+                            <td><strong>{{ report.crop_name }}</strong> (₹{{ report.price_per_kg }}/kg)</td>
+                            <td>{{ report.farmer_name }}</td>
+                            <td>{{ report.consumer_name or 'Consumer' }}</td>
+                            <td style="white-space:normal;min-width:160px;">{{ report.reason }}</td>
+                            <td>{{ report.created_at }}</td>
+                            <td>
+                                <span class="acp-status {{ report.status|lower }}">{{ report.status }}</span>
+                            </td>
+                            <td class="acp-actions">
+                                {% if report.status == 'Pending' %}
+                                <form method="POST" action="{{ url_for('admin_resolve_report') }}" style="display:inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="report_id" value="{{ report.report_id }}">
+                                    <input type="hidden" name="decision" value="Kept">
+                                    <input type="hidden" name="next" value="{{ url_for('admin_reports') }}">
+                                    <button type="submit" class="acp-keep">Keep</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin_resolve_report') }}" style="display:inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="report_id" value="{{ report.report_id }}">
+                                    <input type="hidden" name="decision" value="Removed">
+                                    <input type="hidden" name="next" value="{{ url_for('admin_reports') }}">
+                                    <button type="submit" class="acp-remove">Remove</button>
+                                </form>
+                                {% else %}
+                                <span>Resolved</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7">No listing reports submitted yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

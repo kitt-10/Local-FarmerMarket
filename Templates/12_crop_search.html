@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ crop|title }} - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="crop-search-page">
+
+    <!-- TOP HEADER -->
+    <header class="cs-header">
+
+        <a href="{{ url_for('consumer_categories') }}" class="cs-back"
+           aria-label="Back to categories">
+            ←
+        </a>
+
+        <form class="cs-search-form" action="{{ url_for('consumer_search') }}" method="GET">
+            <input
+                type="search"
+                name="crop"
+                value="{{ crop }}"
+                placeholder="Search vegetables, fruits..."
+                required
+            >
+            <button type="submit">Search</button>
+        </form>
+
+        <div class="cs-header-actions">
+            <a href="{{ url_for('consumer_notifications') }}"
+               class="cs-icon"
+               aria-label="Notifications"
+               style="position:relative;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#26372a;">
+                🔔
+                {% if unread_notifications and unread_notifications > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{{ url_for('consumer_cart') }}"
+               class="cs-icon"
+               aria-label="Cart"
+               style="position:relative;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#26372a;">
+                🛒
+                {% if cart_count and cart_count > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ cart_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="cs-avatar">{{ consumer_initial or ('G' if is_guest else 'C') }}</div>
+        </div>
+
+    </header>
+
+
+    <!-- MAIN PAGE -->
+    <main class="cs-main">
+
+        {% if is_guest %}
+            <div class="guest-banner">
+                <span>You are browsing as a guest. Sign in to message farmers, report listings, or place orders.</span>
+                <a href="{{ url_for('consumer_login') }}">Login / Register</a>
+            </div>
+        {% endif %}
+
+        <!-- CROP HEADING -->
+        <section class="cs-title-section">
+
+            <h1>{{ crop|title }}</h1>
+
+            {% if listings %}
+                <p>
+                    {{ listings|length }} listing{% if listings|length != 1 %}s{% endif %} near {{ location }}.
+                </p>
+            {% else %}
+                <p>Crop search results near {{ location }}.</p>
+            {% endif %}
+
+        </section>
+
+
+        <!-- FARMER LISTINGS -->
+        {% if listings %}
+
+            <section class="cs-listings">
+
+                {% for item in listings %}
+                    {% set photo_url = crop_photo_url(item.photo) %}
+
+                    <article class="cs-listing" style="flex-wrap:wrap;">
+
+                        <div class="cs-photo" style="overflow:hidden;">
+                            {% if photo_url %}
+                                <img src="{{ photo_url }}" alt="{{ item.crop_name or crop }}" class="crop-photo-img">
+                            {% elif 'tomato' in (item.crop_name or crop)|lower %}
+                                <span style="font-size:28px;">🍅</span>
+                            {% elif 'banana' in (item.crop_name or crop)|lower %}
+                                <span style="font-size:28px;">🍌</span>
+                            {% elif 'potato' in (item.crop_name or crop)|lower %}
+                                <span style="font-size:28px;">🥔</span>
+                            {% elif 'orange' in (item.crop_name or crop)|lower %}
+                                <span style="font-size:28px;">🍊</span>
+                            {% else %}
+                                <span style="font-size:28px;">🌱</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="cs-farmer-details">
+
+                            <h3>{{ item.type }}</h3>
+
+                            <p>{{ item.harvest }}{% if item.quantity_kg %} · {{ item.quantity_kg }} kg left{% endif %}</p>
+
+                            <p>{{ item.farmer }}{% if item.distance %}, {{ item.distance }}{% endif %}</p>
+
+                        </div>
+
+                        <div class="cs-listing-price">
+                            <strong>₹{{ item.price }}</strong>/kg
+                        </div>
+
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <form method="POST" action="{{ url_for('add_to_cart') }}" style="margin:0;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="crop_id" value="{{ item.crop_id }}">
+                                <button type="submit" class="cs-add-cart">
+                                    Add to cart
+                                </button>
+                            </form>
+
+                            {% if not is_guest %}
+                                <button type="button"
+                                        class="farmer-contact"
+                                        style="cursor:pointer;background:#ffffff;border:1px solid #cdd5c9;color:#28633a;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:bold;"
+                                        onclick="openInquiryModal('{{ item.farmer_id }}', '{{ item.crop_id }}', '{{ item.farmer|e }}', '{{ (item.crop_name or crop)|e }}')">
+                                    Contact farmer
+                                </button>
+
+                                <button type="button"
+                                        style="cursor:pointer;background:#ffffff;border:1px solid #efceca;color:#a33d32;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:bold;"
+                                        onclick="openReportModal('{{ item.crop_id }}', '{{ (item.crop_name or crop)|e }}')">
+                                    Report
+                                </button>
+                            {% else %}
+                                <a href="{{ url_for('consumer_login', next=request.full_path) }}"
+                                   style="font-size:12px;color:#286b37;font-weight:bold;text-decoration:none;">
+                                    Login to contact
+                                </a>
+                            {% endif %}
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </section>
+
+        {% else %}
+
+            <section class="cs-no-results">
+
+                <div class="cs-no-icon">🌱</div>
+
+                <h2>No farmer listings found</h2>
+
+                <p>
+                    There are currently no available listings for
+                    {{ crop|title }} near {{ location }}.
+                </p>
+
+                <a href="{{ url_for('consumer_categories') }}">
+                    Browse other categories
+                </a>
+
+            </section>
+
+        {% endif %}
+
+
+        <!-- MARKET PRICE INSIGHT -->
+        {% if insight %}
+
+            <section class="cs-insight">
+
+                <div class="cs-insight-heading">
+
+                    <h2>Current market price insight</h2>
+
+                    <span>{{ location }}</span>
+
+                </div>
+
+
+                <!-- PRICE SUMMARY -->
+                <div class="cs-price-summary">
+
+                    <div class="cs-price-box">
+                        <p>Lowest price</p>
+                        <strong>₹{{ insight.lowest }}/kg</strong>
+                    </div>
+
+                    <div class="cs-price-box">
+                        <p>Average price</p>
+                        <strong>₹{{ insight.average }}/kg</strong>
+                    </div>
+
+                    <div class="cs-price-box">
+                        <p>Highest price</p>
+                        <strong>₹{{ insight.highest }}/kg</strong>
+                    </div>
+
+                </div>
+
+
+                <!-- PRICE TREND -->
+                <div class="cs-trend">
+
+                    <h3>Price trend (last 7 days)</h3>
+
+                    {% if chart_coordinates %}
+                    <svg
+                        class="cs-chart"
+                        viewBox="0 0 700 190"
+                        role="img"
+                        aria-label="Seven day crop price trend">
+
+                        <!-- GRID LINES -->
+                        <line x1="55" y1="25" x2="680" y2="25"
+                              class="cs-grid-line"/>
+
+                        <line x1="55" y1="90" x2="680" y2="90"
+                              class="cs-grid-line"/>
+
+                        <line x1="55" y1="155" x2="680" y2="155"
+                              class="cs-grid-line"/>
+
+                        <!-- PRICE LABELS -->
+                        <text x="5" y="29">₹{{ insight.highest or 35 }}</text>
+                        <text x="5" y="94">₹{{ insight.average or 25 }}</text>
+                        <text x="5" y="159">₹{{ insight.lowest or 15 }}</text>
+
+                        <!-- PRICE LINE -->
+                        {% if chart_points %}
+                        <polyline
+                            points="{{ chart_points }}"
+                            class="cs-chart-line"/>
+                        {% endif %}
+
+                        <!-- DATA POINTS -->
+                        {% for point in chart_coordinates %}
+                            <circle
+                                cx="{{ point.x }}"
+                                cy="{{ point.y }}"
+                                r="3.8"
+                                class="cs-chart-point"/>
+                        {% endfor %}
+
+                        <!-- DAY LABELS -->
+                        {% for day in days %}
+                            <text
+                                x="{{ day.x }}"
+                                y="180"
+                                text-anchor="middle">
+                                {{ day.name }}
+                            </text>
+                        {% endfor %}
+
+                        {% if insight.current and chart_coordinates %}
+                            <text x="635" y="{{ chart_coordinates[-1].y - 10 }}"
+                                  class="cs-current-label">
+                                ₹{{ insight.current }}
+                            </text>
+                        {% endif %}
+
+                    </svg>
+                    {% else %}
+                    <p style="font-size:12px;color:#687269;margin:8px 0 0;">
+                        Historical 7-day trend points will appear as daily market prices are recorded.
+                    </p>
+                    {% endif %}
+
+                </div>
+
+
+                <a href="{{ url_for('consumer_local_prices') }}" class="cs-price-link">
+                    See all local crop prices
+                </a>
+
+            </section>
+
+        {% else %}
+
+            <section class="cs-no-insight">
+                <h2>Market price insight</h2>
+                <p>
+                    Price information is not available for
+                    {{ crop|title }} yet.
+                </p>
+            </section>
+
+        {% endif %}
+
+    </main>
+
+
+    <!-- CONTACT FARMER MODAL -->
+    <div id="inquiryModal" class="modal-backdrop" hidden>
+        <div class="modal-card">
+            <h2 style="font-size:18px;margin-bottom:6px;">Contact farmer</h2>
+            <p id="inquiryTarget" style="font-size:13px;color:#687269;margin-bottom:14px;"></p>
+
+            <form method="POST" action="{{ url_for('consumer_inquiry') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="farmer_id" id="inquiryFarmerId">
+                <input type="hidden" name="crop_id" id="inquiryCropId">
+                <input type="hidden" name="next" value="{{ url_for('consumer_search', crop=crop) }}">
+
+                <div class="form-group">
+                    <label for="inquiryMessage">Your message</label>
+                    <textarea id="inquiryMessage"
+                              name="message"
+                              rows="3"
+                              placeholder="Ask about harvest freshness, bulk discount, or pickup timing..."
+                              required
+                              style="width:100%;padding:10px;border:1px solid #cbd1c4;border-radius:8px;font-family:inherit;font-size:13px;"></textarea>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+                    <button type="button"
+                            onclick="closeModals()"
+                            style="padding:9px 14px;border:1px solid #cbd1c4;background:#ffffff;border-radius:8px;cursor:pointer;font-weight:bold;">
+                        Cancel
+                    </button>
+                    <button type="submit" class="cs-add-cart">
+                        Send message
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- REPORT LISTING MODAL -->
+    <div id="reportModal" class="modal-backdrop" hidden>
+        <div class="modal-card">
+            <h2 style="font-size:18px;margin-bottom:6px;">Report listing</h2>
+            <p id="reportTarget" style="font-size:13px;color:#687269;margin-bottom:14px;"></p>
+
+            <form method="POST" action="{{ url_for('consumer_report') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="crop_id" id="reportCropId">
+                <input type="hidden" name="next" value="{{ url_for('consumer_search', crop=crop) }}">
+
+                <div class="form-group">
+                    <label for="reportReason">Reason</label>
+                    <select id="reportReason" name="reason" required>
+                        <option value="">Select reason</option>
+                        <option value="Misleading or unrealistic price">Misleading or unrealistic price</option>
+                        <option value="Missing or incorrect crop details">Missing or incorrect crop details</option>
+                        <option value="Crop appears out of stock or expired">Crop appears out of stock or expired</option>
+                        <option value="Suspicious or duplicate listing">Suspicious or duplicate listing</option>
+                    </select>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+                    <button type="button"
+                            onclick="closeModals()"
+                            style="padding:9px 14px;border:1px solid #cbd1c4;background:#ffffff;border-radius:8px;cursor:pointer;font-weight:bold;">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                            style="padding:9px 14px;border:none;background:#b33b35;color:#ffffff;border-radius:8px;cursor:pointer;font-weight:bold;">
+                        Submit report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openInquiryModal(farmerId, cropId, farmerName, cropName) {
+            document.getElementById("inquiryFarmerId").value = farmerId;
+            document.getElementById("inquiryCropId").value = cropId;
+            document.getElementById("inquiryTarget").textContent =
+                "Send a direct inquiry to " + farmerName + " about " + cropName + ".";
+            document.getElementById("inquiryModal").hidden = false;
+        }
+
+        function openReportModal(cropId, cropName) {
+            document.getElementById("reportCropId").value = cropId;
+            document.getElementById("reportTarget").textContent =
+                "Flag " + cropName + " listing for admin review.";
+            document.getElementById("reportModal").hidden = false;
+        }
+
+        function closeModals() {
+            document.getElementById("inquiryModal").hidden = true;
+            document.getElementById("reportModal").hidden = true;
+        }
+
+        document.querySelectorAll(".modal-backdrop").forEach(function (backdrop) {
+            backdrop.addEventListener("click", function (event) {
+                if (event.target === backdrop) {
+                    closeModals();
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>

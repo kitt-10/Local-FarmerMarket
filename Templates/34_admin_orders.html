@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders - Admin</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="admin-farmers-page">
+
+<div class="afu-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="afu-sidebar">
+
+        <div class="afu-brand">
+            <div class="afu-logo">✓</div>
+            <div>
+                <h3>Local Market</h3>
+                <p>Admin panel</p>
+            </div>
+        </div>
+
+        <nav class="admin-sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_farmers_users') }}">Farmers and users</a>
+            <a href="{{ url_for('admin_crops_prices') }}">Crops and listings</a>
+            <a href="{{ url_for('admin_market_prices') }}">Market prices</a>
+            <span class="current-page">Orders</span>
+            <a href="{{ url_for('admin_reports') }}">Reports</a>
+            <a href="{{ url_for('admin_logout') }}">Logout</a>
+        </nav>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="afu-main">
+
+        <header class="afu-heading">
+            <h1>Orders</h1>
+            <p>Monitor all marketplace orders and update order or payment status.</p>
+        </header>
+
+        {% if error %}
+            <div class="admin-message admin-error">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+            <div class="admin-message admin-success">{{ success }}</div>
+        {% endif %}
+
+
+        <!-- TABS AND SEARCH -->
+        {% set current_status = status_filter or 'All' %}
+        <div class="afu-toolbar">
+
+            <div class="afu-tabs">
+                {% for st in ['All', 'Placed', 'Confirmed', 'Packed', 'Out for delivery', 'Delivered', 'Cancelled'] %}
+                <button type="button"
+                        class="afu-tab {% if current_status == st %}active{% endif %}"
+                        onclick="filterOrders('{{ st }}', this)">
+                    {{ st }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <input
+                type="search"
+                id="orderSearch"
+                placeholder="Search order ID, consumer, city"
+                oninput="searchOrders()"
+                style="width:220px;min-width:170px;height:36px;padding:0 12px;border:1px solid #cdd2c8;border-radius:9px;background:white;font-size:12px;outline:none;">
+
+        </div>
+
+
+        <!-- ORDERS TABLE -->
+        <section class="afu-table-card">
+
+            <div class="afu-table-scroll">
+
+                <table class="afu-table">
+
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Consumer</th>
+                            <th>Delivery</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Order status</th>
+                            <th>Payment</th>
+                            <th>Update</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="orderTableBody">
+                    {% for order in orders %}
+                    <tr data-order-status="{{ order.order_status }}">
+                        <td>
+                            <strong>#LM-{{ order.order_id }}</strong>
+                            <br><small style="color:#687269;">{{ order.order_date }}</small>
+                        </td>
+                        <td>
+                            <strong>{{ order.consumer_name or 'Consumer' }}</strong>
+                            {% if order.consumer_mobile %}<br><small style="color:#687269;">{{ order.consumer_mobile }}</small>{% endif %}
+                        </td>
+                        <td>
+                            {{ order.delivery_method }}
+                            {% if order.delivery_city %}<br><small style="color:#687269;">{{ order.delivery_city }} · {{ order.delivery_date }}</small>{% endif %}
+                        </td>
+                        <td style="white-space:normal;min-width:150px;">
+                            {{ order.items_summary or '—' }}
+                        </td>
+                        <td>
+                            <strong>₹{{ order.total_amount }}</strong>
+                            <br><small style="color:#687269;">{{ order.payment_method }}</small>
+                        </td>
+                        <td>
+                            <span class="order-status-pill {{ order.order_status|lower|replace(' ', '-') }}">
+                                {{ order.order_status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="order-status-pill {{ order.payment_status|lower }}">
+                                {{ order.payment_status }}
+                            </span>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin_orders') }}" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="order_id" value="{{ order.order_id }}">
+                                <select name="order_status" aria-label="Order status" style="height:30px;border:1px solid #d4d8ce;border-radius:7px;padding:0 6px;font-size:11px;background:white;color:#354337;">
+                                    {% for s in ['Placed', 'Confirmed', 'Packed', 'Out for delivery', 'Delivered', 'Cancelled'] %}
+                                    <option value="{{ s }}" {% if order.order_status == s %}selected{% endif %}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                                <select name="payment_status" aria-label="Payment status" style="height:30px;border:1px solid #d4d8ce;border-radius:7px;padding:0 6px;font-size:11px;background:white;color:#354337;">
+                                    {% for p in ['Pending', 'Paid', 'Failed'] %}
+                                    <option value="{{ p }}" {% if order.payment_status == p %}selected{% endif %}>{{ p }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="afu-approve" style="padding:7px 11px;border-radius:7px;font-size:10px;font-weight:bold;cursor:pointer;">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+
+                </table>
+
+                <p id="orderEmpty" class="afu-empty" hidden>
+                    No orders found matching this filter.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+    let currentOrderFilter = "{{ status_filter or 'All' }}";
+
+    function filterOrders(status, btn) {
+        currentOrderFilter = status;
+        document.querySelectorAll(".afu-tab").forEach(tab => tab.classList.remove("active"));
+        btn.classList.add("active");
+        searchOrders();
+    }
+
+    function searchOrders() {
+        const q = document.getElementById("orderSearch").value.trim().toLowerCase();
+        const rows = document.querySelectorAll("#orderTableBody tr");
+        let visible = 0;
+
+        rows.forEach(row => {
+            const st = row.dataset.orderStatus;
+            const matchTab = currentOrderFilter === "All" || st === currentOrderFilter;
+            const matchText = row.innerText.toLowerCase().includes(q);
+            const show = matchTab && matchText;
+            row.style.display = show ? "" : "none";
+            if (show) visible++;
+        });
+
+        document.getElementById("orderEmpty").hidden = visible !== 0;
+    }
+
+    searchOrders();
+</script>
+
+</body>
+</html>

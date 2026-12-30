@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="consumer-home-page">
+
+    <!-- TOP HEADER -->
+    <header class="ch-header">
+
+        <a href="{{ url_for('consumer_home') }}" class="ch-brand">
+            <span class="ch-brand-icon">🌱</span>
+            <span>Local Market</span>
+        </a>
+
+        <form class="ch-search" action="{{ url_for('consumer_search') }}" method="GET">
+            <input type="search"
+                   name="crop"
+                   placeholder="Search tomato, banana, potato"
+                   required>
+        </form>
+
+        <div class="ch-header-actions">
+
+            <a href="{{ url_for('consumer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position:relative;text-decoration:none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{{ url_for('consumer_cart') }}"
+               class="ch-icon-btn"
+               aria-label="Shopping cart"
+               style="position:relative;text-decoration:none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 3h2l2.5 12h10.8l2.2-8H6"/>
+                    <circle cx="9" cy="19" r="1.5"/>
+                    <circle cx="17" cy="19" r="1.5"/>
+                </svg>
+                {% if cart_count and cart_count > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ cart_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="ch-avatar">{{ consumer_initial or 'C' }}</div>
+
+        </div>
+    </header>
+
+
+    <div class="ch-layout">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="ch-sidebar">
+
+            <nav class="ch-nav">
+                <a href="{{ url_for('consumer_home') }}" class="ch-nav-link">Home</a>
+                <a href="{{ url_for('consumer_categories') }}" class="ch-nav-link">Categories</a>
+                <a href="{{ url_for('consumer_orders') }}" class="ch-nav-link">My orders</a>
+                <a href="{{ url_for('consumer_local_prices') }}" class="ch-nav-link">Local prices</a>
+                <a href="{{ url_for('consumer_profile') }}" class="ch-nav-link active">Profile</a>
+                <a href="{{ url_for('consumer_help') }}" class="ch-nav-link">Help</a>
+                <a href="{{ url_for('consumer_logout') }}" class="ch-nav-link">Logout</a>
+            </nav>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="ch-main">
+
+            <section class="lp-heading">
+                <h1>My profile</h1>
+                <p>Manage your contact details, location for local prices, and password.</p>
+            </section>
+
+            {% if error %}
+                <p class="form-message">{{ error }}</p>
+            {% endif %}
+
+            {% if success %}
+                <p class="form-message success">{{ success }}</p>
+            {% endif %}
+
+            <div class="confirmation-grid">
+
+                <!-- PROFILE DETAILS -->
+                <section class="confirmation-card">
+                    <h2>Personal &amp; location details</h2>
+
+                    <form method="POST" action="{{ url_for('consumer_profile') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="profile">
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="profName">Full name</label>
+                                <input type="text"
+                                       id="profName"
+                                       name="full_name"
+                                       value="{{ consumer.full_name or '' }}"
+                                       required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="profMobile">Mobile number</label>
+                                <input type="tel"
+                                       id="profMobile"
+                                       name="mobile"
+                                       pattern="[0-9]{10}"
+                                       maxlength="10"
+                                       value="{{ consumer.mobile or '' }}"
+                                       required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="profEmail">Email</label>
+                                <input type="email"
+                                       id="profEmail"
+                                       value="{{ consumer.email or '' }}"
+                                       disabled
+                                       style="background:#f5f6ed;color:#687269;">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="profPin">PIN code</label>
+                                <input type="text"
+                                       id="profPin"
+                                       name="pincode"
+                                       pattern="[0-9]{6}"
+                                       maxlength="6"
+                                       value="{{ consumer.pincode or '' }}"
+                                       required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="profState">State</label>
+                                <select id="profState" name="state" required>
+                                    <option value="">Select state</option>
+                                    {% for st in [
+                                        'Andhra Pradesh', 'Assam', 'Bihar', 'Delhi', 'Goa',
+                                        'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
+                                        'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra',
+                                        'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu',
+                                        'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal'
+                                    ] %}
+                                    <option value="{{ st }}" {% if consumer.state == st %}selected{% endif %}>{{ st }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="profCity">City</label>
+                                <select id="profCity" name="city" required>
+                                    <option value="">Select city</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="profLocation">Location / Address</label>
+                            <input type="text"
+                                   id="profLocation"
+                                   name="location"
+                                   value="{{ consumer.location or '' }}"
+                                   required>
+                        </div>
+
+                        <button type="submit" class="cs-add-cart">Save profile</button>
+                    </form>
+                </section>
+
+
+                <!-- CHANGE PASSWORD -->
+                <section class="confirmation-card">
+                    <h2>Change password</h2>
+
+                    <form method="POST" action="{{ url_for('consumer_profile') }}" id="passwordChangeForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="password">
+
+                        <div class="form-group">
+                            <label for="curPass">Current password</label>
+                            <input type="password"
+                                   id="curPass"
+                                   name="current_password"
+                                   required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="newPass">New password</label>
+                            <input type="password"
+                                   id="newPass"
+                                   name="new_password"
+                                   minlength="8"
+                                   placeholder="Minimum 8 characters"
+                                   required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confPass">Confirm new password</label>
+                            <input type="password"
+                                   id="confPass"
+                                   name="confirm_password"
+                                   minlength="8"
+                                   required>
+                        </div>
+
+                        <button type="submit" class="cs-add-cart">Update password</button>
+                    </form>
+                </section>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <script>
+        const cityOptions = {
+            "Karnataka": ["Bengaluru", "Mysuru", "Mangaluru", "Hubballi", "Belagavi", "Udupi"],
+            "Kerala": ["Kochi", "Thiruvananthapuram", "Kozhikode", "Thrissur", "Kollam", "Ernakulam"],
+            "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai", "Salem", "Tiruchirappalli"],
+            "Telangana": ["Hyderabad", "Warangal", "Karimnagar", "Nizamabad"],
+            "Andhra Pradesh": ["Visakhapatnam", "Vijayawada", "Guntur", "Tirupati"],
+            "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik", "Kolhapur"],
+            "Goa": ["Panaji", "Margao", "Mapusa"],
+            "Delhi": ["New Delhi"],
+            "Gujarat": ["Ahmedabad", "Surat", "Vadodara", "Rajkot"],
+            "West Bengal": ["Kolkata", "Howrah", "Siliguri"],
+            "Rajasthan": ["Jaipur", "Jodhpur", "Udaipur"],
+            "Punjab": ["Amritsar", "Ludhiana", "Jalandhar"],
+            "Uttar Pradesh": ["Lucknow", "Kanpur", "Varanasi", "Agra"],
+            "Madhya Pradesh": ["Bhopal", "Indore", "Gwalior"],
+            "Bihar": ["Patna", "Gaya", "Muzaffarpur"],
+            "Assam": ["Guwahati", "Dibrugarh"],
+            "Haryana": ["Gurugram", "Faridabad", "Panipat"],
+            "Himachal Pradesh": ["Shimla", "Dharamshala"],
+            "Jharkhand": ["Ranchi", "Jamshedpur"],
+            "Odisha": ["Bhubaneswar", "Cuttack"],
+            "Uttarakhand": ["Dehradun", "Haridwar"]
+        };
+
+        const stateEl = document.getElementById("profState");
+        const cityEl = document.getElementById("profCity");
+        const savedCity = {{ (consumer.city or '') | tojson }};
+
+        function populateCities(selectedState, selectedCity) {
+            const cities = cityOptions[selectedState] || [];
+            cityEl.innerHTML = '<option value="">Select city</option>';
+            if (!selectedState) return;
+
+            cities.forEach(function (city) {
+                const opt = document.createElement("option");
+                opt.value = city;
+                opt.textContent = city;
+                if (selectedCity && city === selectedCity) opt.selected = true;
+                cityEl.appendChild(opt);
+            });
+
+            if (selectedCity && !cities.includes(selectedCity) && selectedCity !== "Other") {
+                const custom = document.createElement("option");
+                custom.value = selectedCity;
+                custom.textContent = selectedCity;
+                custom.selected = true;
+                cityEl.appendChild(custom);
+            }
+
+            const otherOpt = document.createElement("option");
+            otherOpt.value = "Other";
+            otherOpt.textContent = "Other";
+            if (selectedCity === "Other") otherOpt.selected = true;
+            cityEl.appendChild(otherOpt);
+        }
+
+        stateEl.addEventListener("change", function () {
+            populateCities(this.value, "");
+        });
+
+        if (stateEl.value) {
+            populateCities(stateEl.value, savedCity);
+        }
+
+        document.getElementById("passwordChangeForm").addEventListener("submit", function (event) {
+            const p1 = document.getElementById("newPass").value;
+            const p2 = document.getElementById("confPass").value;
+            if (p1 !== p2) {
+                event.preventDefault();
+                alert("New passwords do not match.");
+            }
+        });
+    </script>
+
+</body>
+</html>

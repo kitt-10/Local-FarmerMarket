@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Dashboard - Local Market</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="farmer-dashboard">
+
+    <header class="fm-header">
+        <div class="fm-logo">🌱 Local Market</div>
+        <span class="fm-role">Farmer</span>
+
+        <div class="ch-header-actions" style="margin-left: auto;">
+            <a href="{{ url_for('farmer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position: relative; text-decoration: none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                <span class="notif-badge" style="position: absolute; top: -5px; right: -5px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <div class="fm-avatar" style="margin-left: 0;">{{ farmer_initial or (farmer_name[0]|upper if farmer_name else 'F') }}</div>
+        </div>
+    </header>
+
+    <div class="fm-layout">
+
+        <!-- Sidebar -->
+        <aside class="fm-sidebar">
+            <nav>
+                <a href="{{ url_for('farmer_dashboard') }}" class="selected">Dashboard</a>
+                <a href="{{ url_for('my_crops') }}">My crops</a>
+                <a href="{{ url_for('add_crop') }}">Add crop</a>
+                <a href="{{ url_for('farmer_orders') }}">Orders and inquiries</a>
+                <a href="{{ url_for('farmer_reviews') }}">Reviews</a>
+                <a href="{{ url_for('farmer_profile') }}">Profile</a>
+                <a href="{{ url_for('farmer_logout') }}">Logout</a>
+            </nav>
+        </aside>
+
+        <!-- Main Dashboard -->
+        <main class="fm-main">
+
+            <div class="fm-welcome">
+                <div>
+                    <h1>Hello, {{ farmer_name }}</h1>
+                    <p>Here is how your farm is doing today{% if farmer and farmer.farm_name %} · {{ farmer.farm_name }}{% endif %}.</p>
+                </div>
+
+                <a href="{{ url_for('add_crop') }}" class="fm-add-button">
+                    + Add new crop
+                </a>
+            </div>
+
+            <!-- Statistics -->
+            <section class="fm-stats">
+
+                <div class="fm-stat-card">
+                    <p>Active listings</p>
+                    <h2>{{ stats.active if stats else 0 }}</h2>
+                </div>
+
+                <div class="fm-stat-card">
+                    <p>New inquiries</p>
+                    <h2>{{ stats.inquiries if stats else 0 }}</h2>
+                </div>
+
+                <div class="fm-stat-card">
+                    <p>Orders this week</p>
+                    <h2>{{ stats.orders if stats else 0 }}</h2>
+                </div>
+
+                <div class="fm-stat-card">
+                    <p>Your rating</p>
+                    <h2>{{ stats.rating if stats else '—' }}</h2>
+                </div>
+
+            </section>
+
+            <!-- Price Comparison -->
+            <section class="fm-panel">
+
+                <div class="fm-panel-heading">
+                    <h2>Your prices vs today's market</h2>
+                    <span>{% if farmer %}{{ farmer.state }}, {{ farmer.district }}{% endif %}</span>
+                </div>
+
+                <div class="fm-table-wrapper">
+                    <table class="fm-table">
+                        <thead>
+                            <tr>
+                                <th>Crop</th>
+                                <th>Your price</th>
+                                <th>Market average</th>
+                                <th>Stock</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for row in market %}
+                            <tr>
+                                <td>{{ row.crop }}</td>
+                                <td>₹{{ row.price }}/kg</td>
+                                <td>{% if row.average is not none %}₹{{ row.average }}/kg{% else %}—{% endif %}</td>
+                                <td>{{ row.stock }} kg</td>
+                                <td>
+                                    <span class="fm-status {% if row.status in ['Above market', 'Out of stock'] %}above{% else %}competitive{% endif %}">
+                                        {{ row.diff_label or row.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5">No crops listed yet. Add a crop to compare your prices with local market averages.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+            <!-- Recent Orders -->
+            <section class="fm-panel">
+
+                <h2 class="fm-orders-title">
+                    Recent orders and inquiries
+                </h2>
+
+                {% for order in recent_orders %}
+                <div class="fm-order">
+
+                    <div class="fm-customer-avatar">{{ (order.consumer_name or 'C')[0]|upper }}</div>
+
+                    <div class="fm-order-info">
+                        <h3>{{ order.consumer_name }} ordered {{ order.items_summary }}</h3>
+                        <p>Order #LM-{{ order.order_id }} · ₹{{ order.total_amount }} · {{ order.order_date }}</p>
+                    </div>
+
+                    <span class="order-status-pill {{ (order.order_status or 'Placed')|lower|replace(' ', '-') }}">
+                        {{ order.order_status }}
+                    </span>
+
+                    {% if order.order_status == 'Placed' %}
+                    <form method="POST" action="{{ url_for('farmer_orders') }}" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="order_status">
+                        <input type="hidden" name="order_id" value="{{ order.order_id }}">
+                        <input type="hidden" name="status" value="Confirmed">
+                        <button class="fm-accept-button" type="submit">
+                            Accept
+                        </button>
+                    </form>
+                    {% else %}
+                    <a href="{{ url_for('farmer_orders') }}" class="mc-edit" style="text-decoration: none; padding: 8px 12px; border-radius: 7px; font-size: 12px; font-weight: bold;">
+                        View
+                    </a>
+                    {% endif %}
+
+                </div>
+                {% else %}
+                <p style="color: #788078; font-size: 13px;">No recent orders yet.</p>
+                {% endfor %}
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>

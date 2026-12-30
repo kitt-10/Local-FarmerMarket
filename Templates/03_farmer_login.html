@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Farmer Login - Local Market</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="login-page">
+
+        <section class="login-left">
+
+            <div class="logo">🌱 Local Market</div>
+
+            <h1>Sell directly to people in your area.</h1>
+
+            <ul>
+                <li>✓ List your crops with price and availability</li>
+                <li>✓ See today's market price before you set yours</li>
+                <li>✓ Customers contact you directly</li>
+            </ul>
+
+        </section>
+
+
+        <section class="login-right">
+
+            <div class="login-form">
+
+                <h2>Farmer login</h2>
+                {% if error %}<p class="form-message">{{ error }}</p>{% endif %}
+                {% if success %}<p class="form-message success">{{ success }}</p>{% endif %}
+
+                <p>Welcome back. Sign in to manage your crops.</p>
+
+                <form method="POST" action="{{ url_for('farmer_login') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <label for="email">Mobile number or email</label>
+                    <input type="text" id="email" name="username" placeholder="Enter your registered mobile number or email" required>
+
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+
+                    <div class="remember">
+                        <label>
+                            <input type="checkbox" name="remember" value="1">
+                            Remember me
+                        </label>
+
+                        <a href="{{ url_for('forgot_password', role='farmer') }}">Forgot password?</a>
+                    </div>
+
+                    <button type="submit">Login</button>
+
+                </form>
+
+                <p class="register-link">
+                    Not registered yet?
+                    <a href="{{ url_for('farmer_register') }}">Create farmer account</a>
+                </p>
+
+                <a class="back-link" href="{{ url_for('home') }}">
+                    Back to role selection
+                </a>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crops, Listings and Market Prices</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="admin-crops-page">
+
+<div class="acp-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="acp-sidebar">
+
+        <div class="acp-brand">
+            <div class="acp-logo">✓</div>
+            <div>
+                <h3>Local Market</h3>
+                <p>Admin panel</p>
+            </div>
+        </div>
+
+        <nav class="admin-sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_farmers_users') }}">Farmers and users</a>
+            <span class="current-page">Crops and listings</span>
+            <a href="{{ url_for('admin_market_prices') }}">Market prices</a>
+            <a href="{{ url_for('admin_orders') }}">Orders</a>
+            <a href="{{ url_for('admin_reports') }}">Reports</a>
+            <a href="{{ url_for('admin_logout') }}">Logout</a>
+        </nav>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="acp-main">
+
+        <header class="acp-heading">
+            <h1>Crops, listings and market prices</h1>
+            <p>Moderate listings and keep the location-wise price data up to date.</p>
+        </header>
+
+        {% if error %}
+            <div class="admin-message admin-error">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+            <div class="admin-message admin-success">{{ success }}</div>
+        {% endif %}
+
+
+        <!-- MARKET PRICE FORM -->
+        <section class="acp-price-card" id="prices">
+
+            <h2>Update market prices</h2>
+
+            <form id="priceForm" method="POST" action="{{ url_for('admin_crops_prices') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="price">
+
+                <div class="acp-price-fields">
+
+                    <div class="acp-field">
+                        <label for="state">State</label>
+                        <select id="state" name="state" required>
+                            <option value="">Select state</option>
+                            {% for s in states %}
+                            <option value="{{ s }}">{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="district">District</label>
+                        <select id="district" name="district" required>
+                            <option value="">Select district</option>
+                            {% for d in districts %}
+                            <option value="{{ d }}">{{ d }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="crop">Crop</label>
+                        <select id="crop" name="crop_name" required>
+                            <option value="">Select crop</option>
+                            {% for c in crops_list %}
+                            <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="lowest">Lowest (₹/kg)</label>
+                        <input type="number" id="lowest" name="lowest_price" min="0" step="0.01" required>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="average">Average (₹/kg)</label>
+                        <input type="number" id="average" name="average_price" min="0" step="0.01" required>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="highest">Highest (₹/kg)</label>
+                        <input type="number" id="highest" name="highest_price" min="0" step="0.01" required>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="acp-save">Save price</button>
+
+            </form>
+
+            <form class="acp-import" method="POST" action="{{ url_for('admin_import_csv') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ url_for('admin_crops_prices') }}">
+                <input type="file" name="csv_file" accept=".csv" required style="font-size:11px;">
+                <button type="submit">Import CSV</button>
+                <span>CSV columns: crop_name, state, district, lowest_price, average_price, highest_price</span>
+            </form>
+
+        </section>
+
+
+        <!-- LISTINGS TO REVIEW -->
+        <section class="acp-listings-card">
+
+            <div class="acp-section-heading">
+                <h2>Listings to review</h2>
+                <span class="acp-flag-count">{{ flagged_count|default(0) }} flagged</span>
+            </div>
+
+            <div class="acp-table-scroll">
+
+                <table class="acp-table">
+
+                    <thead>
+                        <tr>
+                            <th>Crop</th>
+                            <th>Farmer</th>
+                            <th>Price</th>
+                            <th>Market average</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="listingBody">
+                    {% for listing in listings %}
+                    <tr>
+                        <td><strong>{{ listing.crop_name }}</strong></td>
+                        <td>{{ listing.full_name }}</td>
+                        <td>₹{{ listing.price_per_kg }}/kg</td>
+                        <td>
+                            {% if listing.market_avg %}
+                                ₹{{ listing.market_avg }}/kg
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ listing.report_reason or '—' }}</td>
+                        <td>
+                            {% if listing.report_status == 'Pending' %}
+                                <span class="acp-status flagged">Flagged</span>
+                            {% elif listing.availability == 'Available' %}
+                                <span class="acp-status live">Available</span>
+                            {% else %}
+                                <span class="acp-status out-of-stock">Out of stock</span>
+                            {% endif %}
+                        </td>
+                        <td class="acp-actions">
+                            {% if listing.report_id and listing.report_status == 'Pending' %}
+                            <form method="POST" action="{{ url_for('admin_resolve_report') }}" style="display:inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="report_id" value="{{ listing.report_id }}">
+                                <input type="hidden" name="decision" value="Kept">
+                                <input type="hidden" name="next" value="{{ url_for('admin_crops_prices') }}">
+                                <button type="submit" class="acp-keep">Keep</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin_resolve_report') }}" style="display:inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="report_id" value="{{ listing.report_id }}">
+                                <input type="hidden" name="decision" value="Removed">
+                                <input type="hidden" name="next" value="{{ url_for('admin_crops_prices') }}">
+                                <button type="submit" class="acp-remove">Remove</button>
+                            </form>
+                            {% else %}
+                            <form method="POST" action="{{ url_for('admin_crops_prices') }}" style="display:inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="listing">
+                                <input type="hidden" name="crop_id" value="{{ listing.crop_id }}">
+                                <input type="hidden" name="availability" value="Available">
+                                <button type="submit" class="acp-keep">Keep</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin_crops_prices') }}" style="display:inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="listing">
+                                <input type="hidden" name="crop_id" value="{{ listing.crop_id }}">
+                                <input type="hidden" name="availability" value="Out of stock">
+                                <button type="submit" class="acp-remove">Remove</button>
+                            </form>
+                            {% endif %}
+                            <button type="button"
+                                    class="acp-view"
+                                    onclick='openListingModal({{ listing.crop_name|tojson }}, {{ listing.full_name|tojson }}, {{ ("₹" ~ listing.price_per_kg ~ "/kg")|tojson }}, {{ (listing.quantity_kg ~ " kg")|tojson }}, {{ (listing.pickup_location or "Not specified")|tojson }}, {{ (listing.availability or "Available")|tojson }}, {{ (listing.report_reason or "None")|tojson }})'>
+                                View
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7">No crop listings yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- CROP CATEGORIES -->
+        <section class="acp-category-card">
+
+            <h2>Crop categories</h2>
+
+            <div class="acp-category-row">
+
+                {% for cat in categories %}
+                    <button type="button" class="acp-category">{{ cat.category_name if cat.category_name is defined else cat }}</button>
+                {% endfor %}
+
+                <form method="POST" action="{{ url_for('admin_add_category') }}" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="text"
+                           name="category_name"
+                           placeholder="New category name"
+                           required
+                           style="height:35px;border:1px solid #d4d8ce;border-radius:8px;padding:0 10px;font-size:11px;background:#ffffff;color:#354337;">
+                    <button type="submit" class="acp-add-category">
+                        + Add category
+                    </button>
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- LISTING DETAILS MODAL -->
+<div class="modal-backdrop" id="listingModal" hidden>
+    <div class="modal-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h2 id="modalCropName" style="font-size:18px;margin:0;">Listing details</h2>
+            <button type="button" onclick="closeListingModal()" style="border:none;background:none;font-size:20px;cursor:pointer;color:#687269;">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#354337;">
+            <div><strong>Farmer:</strong> <span id="modalFarmer"></span></div>
+            <div><strong>Price:</strong> <span id="modalPrice"></span></div>
+            <div><strong>Available stock:</strong> <span id="modalQty"></span></div>
+            <div><strong>Location:</strong> <span id="modalLocation"></span></div>
+            <div><strong>Status:</strong> <span id="modalStatus"></span></div>
+            <div><strong>Report reason:</strong> <span id="modalReason"></span></div>
+        </div>
+        <div style="margin-top:18px;text-align:right;">
+            <button type="button" class="acp-keep" onclick="closeListingModal()" style="padding:8px 14px;border-radius:7px;cursor:pointer;font-weight:bold;">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById("priceForm").addEventListener("submit", function(event) {
+        const lowest = Number(document.getElementById("lowest").value);
+        const average = Number(document.getElementById("average").value);
+        const highest = Number(document.getElementById("highest").value);
+
+        if (lowest > average || average > highest) {
+            event.preventDefault();
+            alert("Enter prices in the correct order: Lowest, Average, Highest.");
+        }
+    });
+
+    function openListingModal(crop, farmer, price, qty, location, status, reason) {
+        document.getElementById("modalCropName").textContent = crop;
+        document.getElementById("modalFarmer").textContent = farmer;
+        document.getElementById("modalPrice").textContent = price;
+        document.getElementById("modalQty").textContent = qty;
+        document.getElementById("modalLocation").textContent = location;
+        document.getElementById("modalStatus").textContent = status;
+        document.getElementById("modalReason").textContent = reason;
+        document.getElementById("listingModal").hidden = false;
+    }
+
+    function closeListingModal() {
+        document.getElementById("listingModal").hidden = true;
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Login - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="admin-login-page">
+
+    <main class="admin-login-card">
+
+        <!-- BRAND -->
+        <div class="admin-brand">
+
+            <div class="admin-shield">
+                <svg viewBox="0 0 24 24"
+                     width="25"
+                     height="25"
+                     fill="none"
+                     stroke="white"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <path d="M12 2L20 5V11C20 16 16.5 20 12 22C7.5 20 4 16 4 11V5L12 2Z"/>
+                    <path d="M9 12L11 14L15 10"/>
+
+                </svg>
+            </div>
+
+            <div>
+                <h2>Local Market</h2>
+                <p>Admin panel</p>
+            </div>
+
+        </div>
+
+
+        <!-- HEADING -->
+        <div class="admin-login-heading">
+
+            <h1>Admin login</h1>
+
+            <p>Authorised administrators only.</p>
+
+        </div>
+
+
+        <!-- ERROR / SUCCESS MESSAGE -->
+        {% if error %}
+            <div class="admin-message admin-error">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        {% if success %}
+            <div class="admin-message admin-success">
+                {{ success }}
+            </div>
+        {% endif %}
+
+
+        <!-- LOGIN FORM -->
+        <form method="POST"
+              action="{{ url_for('admin_login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="admin-form-group">
+
+                <label for="admin_email">Admin email</label>
+
+                <input
+                    type="email"
+                    id="admin_email"
+                    name="admin_email"
+                    placeholder="admin@example.com"
+                    value="{{ email or '' }}"
+                    autocomplete="username"
+                    required>
+
+            </div>
+
+
+            <div class="admin-form-group">
+
+                <label for="admin_password">Password</label>
+
+                <input
+                    type="password"
+                    id="admin_password"
+                    name="admin_password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required>
+
+            </div>
+
+
+            <button type="submit" class="admin-login-button">
+                Login
+            </button>
+
+        </form>
+
+
+        <!-- BACK LINK -->
+        <a href="{{ url_for('home') }}"
+           class="admin-back-link">
+            Back to role selection
+        </a>
+
+    </main>
+
+</body>
+</html>

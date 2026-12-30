@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Prices - Admin</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="admin-crops-page">
+
+<div class="acp-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="acp-sidebar">
+
+        <div class="acp-brand">
+            <div class="acp-logo">✓</div>
+            <div>
+                <h3>Local Market</h3>
+                <p>Admin panel</p>
+            </div>
+        </div>
+
+        <nav class="admin-sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin_farmers_users') }}">Farmers and users</a>
+            <a href="{{ url_for('admin_crops_prices') }}">Crops and listings</a>
+            <span class="current-page">Market prices</span>
+            <a href="{{ url_for('admin_orders') }}">Orders</a>
+            <a href="{{ url_for('admin_reports') }}">Reports</a>
+            <a href="{{ url_for('admin_logout') }}">Logout</a>
+        </nav>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="acp-main">
+
+        <header class="acp-heading">
+            <h1>Market prices</h1>
+            <p>Maintain daily lowest, average, and highest crop prices by state and district.</p>
+        </header>
+
+        {% if error %}
+            <div class="admin-message admin-error">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+            <div class="admin-message admin-success">{{ success }}</div>
+        {% endif %}
+
+
+        <!-- ADD / UPDATE PRICE -->
+        <section class="acp-price-card">
+
+            <h2>Add or update today's market price</h2>
+
+            <form id="marketPriceForm" method="POST" action="{{ url_for('admin_market_prices') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="acp-price-fields">
+
+                    <div class="acp-field">
+                        <label for="mp_state">State</label>
+                        <select id="mp_state" name="state" required>
+                            <option value="">Select state</option>
+                            {% for s in states %}
+                            <option value="{{ s }}">{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="mp_district">District</label>
+                        <select id="mp_district" name="district" required>
+                            <option value="">Select district</option>
+                            {% for d in districts %}
+                            <option value="{{ d }}">{{ d }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="mp_crop">Crop</label>
+                        <select id="mp_crop" name="crop_name" required>
+                            <option value="">Select crop</option>
+                            {% for c in crops_list %}
+                            <option value="{{ c }}">{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="mp_lowest">Lowest (₹/kg)</label>
+                        <input type="number" id="mp_lowest" name="lowest_price" min="0" step="0.01" required>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="mp_average">Average (₹/kg)</label>
+                        <input type="number" id="mp_average" name="average_price" min="0" step="0.01" required>
+                    </div>
+
+                    <div class="acp-field">
+                        <label for="mp_highest">Highest (₹/kg)</label>
+                        <input type="number" id="mp_highest" name="highest_price" min="0" step="0.01" required>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="acp-save">Save price</button>
+
+            </form>
+
+            <form class="acp-import" method="POST" action="{{ url_for('admin_import_csv') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ url_for('admin_market_prices') }}">
+                <input type="file" name="csv_file" accept=".csv" required style="font-size:11px;">
+                <button type="submit">Import CSV</button>
+                <span>CSV columns: crop_name, state, district, lowest_price, average_price, highest_price</span>
+            </form>
+
+        </section>
+
+
+        <!-- MARKET PRICES TABLE -->
+        <section class="afu-table-card">
+
+            <div class="afu-toolbar" style="margin-bottom:14px;">
+                <h2 style="font-size:15px;margin:0;color:#26372a;">Recorded market prices ({{ prices|length }})</h2>
+                <input type="search"
+                       id="ampSearch"
+                       placeholder="Filter by crop, state, district"
+                       oninput="filterPrices()"
+                       style="width:230px;height:36px;padding:0 12px;border:1px solid #cdd2c8;border-radius:9px;background:white;font-size:12px;outline:none;">
+            </div>
+
+            <div class="afu-table-scroll">
+                <table class="afu-table">
+                    <thead>
+                        <tr>
+                            <th>Crop</th>
+                            <th>State</th>
+                            <th>District</th>
+                            <th>Date</th>
+                            <th>Lowest</th>
+                            <th>Average</th>
+                            <th>Highest</th>
+                            <th>Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ampTableBody">
+                    {% for row in prices %}
+                        <tr>
+                            <td><strong>{{ row.crop_name }}</strong></td>
+                            <td>{{ row.state }}</td>
+                            <td>{{ row.district }}</td>
+                            <td>{{ row.price_date }}</td>
+                            <td>₹{{ row.lowest_price }}/kg</td>
+                            <td><strong>₹{{ row.average_price }}/kg</strong></td>
+                            <td>₹{{ row.highest_price }}/kg</td>
+                            <td>{{ row.source or 'Admin' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="8">No market prices recorded yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <p id="ampEmpty" class="afu-empty" hidden>No matching market price entries found.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+    document.getElementById("marketPriceForm").addEventListener("submit", function(event) {
+        const lowest = Number(document.getElementById("mp_lowest").value);
+        const average = Number(document.getElementById("mp_average").value);
+        const highest = Number(document.getElementById("mp_highest").value);
+
+        if (lowest > average || average > highest) {
+            event.preventDefault();
+            alert("Enter prices in the correct order: Lowest, Average, Highest.");
+        }
+    });
+
+    function filterPrices() {
+        const q = document.getElementById("ampSearch").value.trim().toLowerCase();
+        const rows = document.querySelectorAll("#ampTableBody tr");
+        let visible = 0;
+
+        rows.forEach(row => {
+            if (row.cells.length === 1) return;
+            const match = row.innerText.toLowerCase().includes(q);
+            row.style.display = match ? "" : "none";
+            if (match) visible++;
+        });
+
+        const emptyEl = document.getElementById("ampEmpty");
+        if (rows.length > 0 && rows[0].cells.length > 1) {
+            emptyEl.hidden = visible !== 0;
+        }
+    }
+</script>
+
+</body>
+</html>

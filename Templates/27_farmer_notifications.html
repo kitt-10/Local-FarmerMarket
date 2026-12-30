@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - Local Market</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="farmer-dashboard">
+
+    <header class="fm-header">
+        <div class="fm-logo">🌱 Local Market</div>
+        <span class="fm-role">Farmer</span>
+
+        <div class="ch-header-actions" style="margin-left: auto;">
+            <a href="{{ url_for('farmer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position: relative; text-decoration: none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                <span class="notif-badge" style="position: absolute; top: -5px; right: -5px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <div class="fm-avatar" style="margin-left: 0;">{{ farmer_initial or 'F' }}</div>
+        </div>
+    </header>
+
+    <div class="fm-layout">
+
+        <!-- Sidebar -->
+        <aside class="fm-sidebar">
+            <nav>
+                <a href="{{ url_for('farmer_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('my_crops') }}">My crops</a>
+                <a href="{{ url_for('add_crop') }}">Add crop</a>
+                <a href="{{ url_for('farmer_orders') }}">Orders and inquiries</a>
+                <a href="{{ url_for('farmer_reviews') }}">Reviews</a>
+                <a href="{{ url_for('farmer_profile') }}">Profile</a>
+                <a href="{{ url_for('farmer_logout') }}">Logout</a>
+            </nav>
+        </aside>
+
+        <main class="fm-main">
+
+            <div class="fm-welcome">
+                <div>
+                    <h1>Notifications</h1>
+                    <p>Updates about your orders, buyer inquiries, reviews, and account status.</p>
+                </div>
+
+                {% if notifications %}
+                <form method="POST" action="{{ url_for('farmer_notifications') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="mark_all">
+                    <button type="submit" class="fm-add-button">Mark all as read</button>
+                </form>
+                {% endif %}
+            </div>
+
+            <section class="notif-list">
+                {% for n in notifications %}
+                <div class="notif-item {% if not n.is_read %}unread{% endif %}">
+                    <div>
+                        <h3 style="font-size: 14px; margin: 0 0 5px;">{{ n.title }}</h3>
+                        <p style="font-size: 13px; color: #344638; margin: 0 0 6px;">{{ n.message }}</p>
+                        <small style="color: #788078; font-size: 11px;">{{ n.created_at }}</small>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
+                        {% if n.link %}
+                        <a href="{{ n.link }}"
+                           class="mc-edit"
+                           style="padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: bold; text-decoration: none;">
+                            View
+                        </a>
+                        {% endif %}
+
+                        {% if not n.is_read %}
+                        <form method="POST" action="{{ url_for('farmer_notifications') }}" style="display: inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="notification_id" value="{{ n.notification_id }}">
+                            <button type="submit"
+                                    class="mc-delete"
+                                    style="color: #28633a; border-color: #cbdcc8; padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: bold; cursor: pointer;">
+                                Mark read
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <section class="fm-panel">
+                    <p style="color: #788078; font-size: 13px;">You have no notifications yet.</p>
+                </section>
+                {% endfor %}
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="consumer-home-page">
+
+    <!-- TOP HEADER -->
+    <header class="ch-header">
+
+        <a href="{{ url_for('consumer_home') }}" class="ch-brand">
+            <span class="ch-brand-icon">🌱</span>
+            <span>Local Market</span>
+        </a>
+
+        <form class="ch-search" action="{{ url_for('consumer_search') }}" method="GET">
+            <input type="search"
+                   name="crop"
+                   placeholder="Search tomato, banana, potato"
+                   required>
+        </form>
+
+        <div class="ch-header-actions">
+
+            <a href="{{ url_for('consumer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position:relative;text-decoration:none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{{ url_for('consumer_cart') }}"
+               class="ch-icon-btn"
+               aria-label="Shopping cart"
+               style="position:relative;text-decoration:none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 3h2l2.5 12h10.8l2.2-8H6"/>
+                    <circle cx="9" cy="19" r="1.5"/>
+                    <circle cx="17" cy="19" r="1.5"/>
+                </svg>
+                {% if cart_count and cart_count > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ cart_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="ch-avatar">{{ consumer_initial or 'C' }}</div>
+
+        </div>
+    </header>
+
+
+    <div class="ch-layout">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="ch-sidebar">
+
+            <nav class="ch-nav">
+                <a href="{{ url_for('consumer_home') }}" class="ch-nav-link">Home</a>
+                <a href="{{ url_for('consumer_categories') }}" class="ch-nav-link">Categories</a>
+                <a href="{{ url_for('consumer_orders') }}" class="ch-nav-link">My orders</a>
+                <a href="{{ url_for('consumer_local_prices') }}" class="ch-nav-link">Local prices</a>
+                <a href="{{ url_for('consumer_profile') }}" class="ch-nav-link">Profile</a>
+                <a href="{{ url_for('consumer_help') }}" class="ch-nav-link">Help</a>
+                <a href="{{ url_for('consumer_logout') }}" class="ch-nav-link">Logout</a>
+            </nav>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="ch-main">
+
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+                <section class="lp-heading" style="margin-bottom:0;">
+                    <h1>Notifications</h1>
+                    <p>Order updates, farmer replies, and market alerts.</p>
+                </section>
+
+                {% if notifications and unread_notifications and unread_notifications > 0 %}
+                <form method="POST" action="{{ url_for('consumer_notifications') }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="mark_all">
+                    <button type="submit" class="ch-price-btn" style="padding:9px 14px;">
+                        Mark all as read
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            {% if notifications %}
+                <div class="notif-list">
+                    {% for n in notifications %}
+                    <article class="notif-item {% if not n.is_read %}unread{% endif %}">
+                        <div>
+                            <strong style="font-size:14px;color:#1e3021;">{{ n.title }}</strong>
+                            <p style="font-size:13px;color:#354337;margin:5px 0;">{{ n.message }}</p>
+                            <small style="font-size:11px;color:#687269;">{{ n.created_at }}</small>
+                        </div>
+
+                        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                            {% if n.link %}
+                                <a href="{{ n.link }}"
+                                   style="font-size:12px;color:#286b37;font-weight:bold;text-decoration:none;padding:6px 10px;border:1px solid #cbdcc8;border-radius:7px;background:#e5f0e3;">
+                                    View
+                                </a>
+                            {% endif %}
+
+                            {% if not n.is_read %}
+                                <form method="POST" action="{{ url_for('consumer_notifications') }}" style="margin:0;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="notification_id" value="{{ n.notification_id }}">
+                                    <button type="submit"
+                                            style="font-size:11px;padding:6px 10px;border-radius:7px;border:1px solid #d4d8ce;background:#ffffff;color:#354337;cursor:pointer;font-weight:bold;">
+                                        Mark read
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <section class="lp-table-card">
+                    <div class="cart-empty">
+                        <div>🔔</div>
+                        <h2>No notifications yet</h2>
+                        <p>You will see updates on your orders and farmer replies here.</p>
+                        <a href="{{ url_for('consumer_home') }}">Back to home</a>
+                    </div>
+                </section>
+            {% endif %}
+
+        </main>
+
+    </div>
+
+</body>
+</html>

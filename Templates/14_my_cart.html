@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Cart - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="cart-page">
+
+    <!-- HEADER -->
+    <header class="cart-header">
+
+        <a href="{{ url_for('consumer_categories') }}" class="cart-brand">
+            <span>←</span>
+            <strong>Local Market</strong>
+        </a>
+
+        <div class="cart-avatar">{{ consumer_initial or ('G' if is_guest else 'C') }}</div>
+
+    </header>
+
+
+    <!-- MAIN LAYOUT -->
+    <main class="cart-layout">
+
+        <!-- LEFT: CART -->
+        <section class="cart-left">
+
+            {% if is_guest %}
+                <div class="guest-banner">
+                    <span>You are browsing as a guest. Please sign in to complete checkout.</span>
+                    <a href="{{ url_for('consumer_login', next=url_for('consumer_delivery')) }}">Login / Register</a>
+                </div>
+            {% endif %}
+
+            {% if error %}
+                <p class="form-message">{{ error }}</p>
+            {% endif %}
+
+            <div class="cart-title-row">
+                <h1>My cart ({{ cart_items|length }})</h1>
+
+                {% if cart_items %}
+                <form method="POST" action="{{ url_for('update_cart') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="clear">
+                    <button type="submit" class="cart-delete"
+                            aria-label="Clear cart"
+                            title="Clear cart">▤</button>
+                </form>
+                {% endif %}
+            </div>
+
+
+            <!-- CART PRODUCTS -->
+            {% if cart_items %}
+
+                {% for item in cart_items %}
+                    {% set photo_url = crop_photo_url(item.photo) %}
+
+                    <article class="cart-item">
+
+                        <div class="cart-photo" style="overflow:hidden;">
+                            {% if photo_url %}
+                                <img src="{{ photo_url }}" alt="{{ item.name }}" class="crop-photo-img">
+                            {% elif 'tomato' in item.name|lower %}
+                                <span style="font-size:28px;">🍅</span>
+                            {% elif 'banana' in item.name|lower %}
+                                <span style="font-size:28px;">🍌</span>
+                            {% elif 'potato' in item.name|lower %}
+                                <span style="font-size:28px;">🥔</span>
+                            {% elif 'orange' in item.name|lower %}
+                                <span style="font-size:28px;">🍊</span>
+                            {% else %}
+                                <span style="font-size:28px;">🌱</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="cart-product-info">
+
+                            <h3>{{ item.name }}</h3>
+
+                            <p>
+                                {{ item.harvest }}
+                                · ₹{{ item.price }}/kg
+                            </p>
+
+                        </div>
+
+
+                        <!-- QUANTITY CONTROLS -->
+                        <div class="cart-quantity">
+
+                            <form method="POST"
+                                  action="{{ url_for('update_cart') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden"
+                                       name="item_key"
+                                       value="{{ item.key }}">
+
+                                <input type="hidden"
+                                       name="action"
+                                       value="decrease">
+
+                                <button type="submit">−</button>
+
+                            </form>
+
+                            <span>{{ item.quantity }}</span>
+
+                            <form method="POST"
+                                  action="{{ url_for('update_cart') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden"
+                                       name="item_key"
+                                       value="{{ item.key }}">
+
+                                <input type="hidden"
+                                       name="action"
+                                       value="increase">
+
+                                <button type="submit">+</button>
+
+                            </form>
+
+                        </div>
+
+
+                        <strong class="cart-item-total">
+                            ₹{{ item.price * item.quantity }}
+                        </strong>
+
+
+                        <!-- REMOVE -->
+                        <form method="POST"
+                              action="{{ url_for('update_cart') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden"
+                                   name="item_key"
+                                   value="{{ item.key }}">
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="remove">
+
+                            <button type="submit"
+                                    class="cart-remove">×</button>
+
+                        </form>
+
+                    </article>
+
+                {% endfor %}
+
+
+                <!-- ORDER SUMMARY -->
+                <div class="cart-summary">
+
+                    <h2>Order summary</h2>
+
+                    {% for item in cart_items %}
+
+                    <div class="cart-summary-row">
+                        <span>{{ item.name }} ({{ item.quantity }} kg)</span>
+                        <span>₹{{ item.price * item.quantity }}</span>
+                    </div>
+
+                    {% endfor %}
+
+                    {% if discount and discount > 0 %}
+                    <div class="cart-summary-row cart-discount">
+                        <span>Discount 5% applied</span>
+                        <span>-₹{{ discount }}</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="cart-total-row">
+                        <strong>Final amount</strong>
+                        <strong>₹{{ final_amount }}</strong>
+                    </div>
+
+                    <a href="{{ url_for('consumer_delivery') }}"
+                        class="cart-place-order">
+                        Place order
+                    </a>
+
+                </div>
+
+            {% else %}
+
+                <div class="cart-empty">
+                    <div>🛒</div>
+                    <h2>Your cart is empty</h2>
+                    <p>Add fresh crops from the local market.</p>
+                    <a href="{{ url_for('consumer_categories') }}">Browse crops</a>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- RIGHT: NEARBY FARMERS -->
+        <aside class="nearby-farmers">
+
+            <h2>Nearby farmers</h2>
+
+            <p class="nearby-subtitle">
+                Compare or contact verified local farmers directly.
+            </p>
+
+            {% if nearby_farmers %}
+                {% for f in nearby_farmers %}
+                <div class="nearby-farmer">
+
+                    <div class="farmer-avatar">{{ (f.farm_name or f.full_name or 'F')[0]|upper }}</div>
+
+                    <div class="nearby-info">
+
+                        <h3>{{ f.farm_name or f.full_name }}</h3>
+
+                        <p>{{ f.district }}{% if f.state %}, {{ f.state }}{% endif %}</p>
+
+                        {% if f.crops_summary %}
+                            <p>{{ f.crops_summary }}</p>
+                        {% endif %}
+
+                        {% if f.mobile %}
+                            <strong>{{ f.mobile }}</strong>
+                        {% endif %}
+
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+                        {% if not is_guest %}
+                            <button type="button"
+                                    class="farmer-contact"
+                                    style="cursor:pointer;border:none;"
+                                    onclick="openCartInquiry('{{ f.farmer_id }}', '{{ (f.farm_name or f.full_name)|e }}')">
+                                Contact
+                            </button>
+                        {% else %}
+                            <a href="{{ url_for('consumer_login', next=url_for('consumer_cart')) }}"
+                               class="farmer-contact">
+                                Login
+                            </a>
+                        {% endif %}
+                        {% if f.mobile %}
+                            <a href="tel:{{ f.mobile }}" style="font-size:11px;color:#28633a;text-decoration:underline;">Call</a>
+                        {% endif %}
+                    </div>
+
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="font-size:12px;color:#727b72;">
+                    Verified farmers in your area will appear here as listings are added.
+                </p>
+            {% endif %}
+
+        </aside>
+
+    </main>
+
+
+    {% if not is_guest %}
+    <!-- INQUIRY MODAL -->
+    <div id="cartInquiryModal" class="modal-backdrop" hidden>
+        <div class="modal-card">
+            <h2 style="font-size:18px;margin-bottom:6px;">Contact farmer</h2>
+            <p id="cartInquiryTarget" style="font-size:13px;color:#687269;margin-bottom:14px;"></p>
+
+            <form method="POST" action="{{ url_for('consumer_inquiry') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="farmer_id" id="cartInquiryFarmerId">
+                <input type="hidden" name="next" value="{{ url_for('consumer_cart') }}">
+
+                <div class="form-group">
+                    <label for="cartInquiryMsg">Your message</label>
+                    <textarea id="cartInquiryMsg"
+                              name="message"
+                              rows="3"
+                              placeholder="Ask about availability, bulk rates, or delivery..."
+                              required
+                              style="width:100%;padding:10px;border:1px solid #cbd1c4;border-radius:8px;font-family:inherit;font-size:13px;"></textarea>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+                    <button type="button"
+                            onclick="document.getElementById('cartInquiryModal').hidden = true"
+                            style="padding:9px 14px;border:1px solid #cbd1c4;background:#ffffff;border-radius:8px;cursor:pointer;font-weight:bold;">
+                        Cancel
+                    </button>
+                    <button type="submit" class="cs-add-cart">
+                        Send message
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openCartInquiry(farmerId, farmerName) {
+            document.getElementById("cartInquiryFarmerId").value = farmerId;
+            document.getElementById("cartInquiryTarget").textContent =
+                "Send an inquiry to " + farmerName + ".";
+            document.getElementById("cartInquiryModal").hidden = false;
+        }
+
+        document.getElementById("cartInquiryModal").addEventListener("click", function (event) {
+            if (event.target === this) {
+                this.hidden = true;
+            }
+        });
+    </script>
+    {% endif %}
+
+</body>
+</html>

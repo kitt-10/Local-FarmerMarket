@@ -1,0 +1,48 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ role|title }} Login</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">🌱 Local Market</div>
+    </header>
+
+    <main class="container">
+
+        <section class="intro">
+            <h1>
+                {% if role == "farmer" %}
+                    Sell directly to people in your area.
+                {% elif role == "consumer" %}
+                    Eat fresh. Be healthy.
+                {% else %}
+                    Manage your marketplace.
+                {% endif %}
+            </h1>
+
+            <p>Welcome to Local Farmer Market.</p>
+        </section>
+
+        <section class="roles">
+            <h2>{{ role|title }} Login</h2>
+
+            <div class="role-card">
+                <p>Our {{ role }} login form will be built here.</p>
+            </div>
+
+            <a href="/">← Back to role selection</a>
+        </section>
+
+    </main>
+
+</body>
+</html>

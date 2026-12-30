@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Local Crop Prices - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="local-prices-page">
+
+    <!-- HEADER -->
+    <header class="lp-header">
+
+        <a href="{{ url_for('consumer_home') }}" class="lp-brand">
+            <span class="lp-logo">🌱</span>
+            <span>Local Market</span>
+        </a>
+
+        <div class="lp-header-actions">
+
+            <a href="{{ url_for('consumer_notifications') }}"
+               class="lp-cart"
+               aria-label="Notifications"
+               style="position:relative;color:#26372a;">
+                🔔
+                {% if unread_notifications and unread_notifications > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{{ url_for('consumer_cart') }}"
+               class="lp-cart"
+               aria-label="Shopping cart"
+               style="position:relative;color:#26372a;">
+                🛒
+                {% if cart_count and cart_count > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ cart_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="lp-avatar">{{ consumer_initial or ('G' if is_guest else 'C') }}</div>
+
+        </div>
+
+    </header>
+
+
+    <div class="lp-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="lp-sidebar">
+
+            <nav class="lp-nav">
+
+                <a href="{{ url_for('consumer_home') }}" class="lp-nav-link">
+                    Home
+                </a>
+
+                <a href="{{ url_for('consumer_categories') }}" class="lp-nav-link">
+                    Categories
+                </a>
+
+                <a href="{{ url_for('consumer_orders') }}" class="lp-nav-link">
+                    My orders
+                </a>
+
+                <a href="{{ url_for('consumer_local_prices') }}"
+                   class="lp-nav-link active">
+                    Local prices
+                </a>
+
+                <a href="{{ url_for('consumer_profile') }}" class="lp-nav-link">
+                    Profile
+                </a>
+
+                <a href="{{ url_for('consumer_help') }}" class="lp-nav-link">
+                    Help
+                </a>
+
+                {% if is_guest %}
+                    <a href="{{ url_for('consumer_login') }}" class="lp-nav-link">
+                        Login
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('consumer_logout') }}" class="lp-nav-link">
+                        Logout
+                    </a>
+                {% endif %}
+
+            </nav>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="lp-main">
+
+            {% if is_guest %}
+                <div class="guest-banner">
+                    <span>You are browsing as a guest. Sign in to place orders.</span>
+                    <a href="{{ url_for('consumer_login') }}">Login / Register</a>
+                </div>
+            {% endif %}
+
+            <!-- PAGE HEADING -->
+            <section class="lp-heading">
+
+                <h1>Local crop prices</h1>
+
+                <p>
+                    Showing regional crop price ranges recorded on Local Market.
+                </p>
+
+                <!-- LOCATION FILTERS -->
+                <form method="GET"
+                      action="{{ url_for('consumer_local_prices') }}"
+                      class="lp-location-form">
+
+                    <span class="lp-profile-label">
+                        Filter location
+                    </span>
+
+                    <select name="state"
+                            aria-label="Select state"
+                            onchange="this.form.submit()">
+
+                        {% for st in states %}
+                            <option value="{{ st }}"
+                                {% if selected_state == st %}selected{% endif %}>
+                                {{ st }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                    <select name="district"
+                            aria-label="Select district"
+                            onchange="this.form.submit()">
+
+                        {% for district in districts %}
+                            <option value="{{ district }}"
+                                {% if selected_district == district %}selected{% endif %}>
+                                {{ district }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                    {% if crops_list %}
+                    <select name="crop"
+                            aria-label="Compare crop by district"
+                            onchange="this.form.submit()">
+
+                        {% for cname in crops_list %}
+                            <option value="{{ cname }}"
+                                {% if selected_crop == cname %}selected{% endif %}>
+                                {{ cname }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+                    {% endif %}
+
+                </form>
+
+            </section>
+
+
+            <!-- SUMMARY CARDS -->
+            <section class="lp-summary">
+
+                <div class="lp-summary-card">
+
+                    <p>Crops tracked in {{ selected_state }}</p>
+
+                    <h2>{{ summary.tracked if summary else (crop_prices|length) }}</h2>
+
+                </div>
+
+
+                <div class="lp-summary-card">
+
+                    <p>Cheapest today</p>
+
+                    <h2>{{ summary.cheapest if summary and summary.cheapest else '—' }}</h2>
+
+                </div>
+
+
+                <div class="lp-summary-card">
+
+                    <p>Biggest rise this week</p>
+
+                    <h2>{{ summary.biggest_rise if summary and summary.biggest_rise else '—' }}</h2>
+
+                </div>
+
+            </section>
+
+
+            <!-- PRICE TABLE -->
+            <section class="lp-table-card">
+
+                <h2>
+                    Today's prices in {{ selected_district }}, {{ selected_state }}
+                </h2>
+
+                {% if crop_prices %}
+
+                    <div class="lp-table-scroll">
+
+                        <table class="lp-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Crop</th>
+                                    <th>Lowest</th>
+                                    <th>Average</th>
+                                    <th>Highest</th>
+                                    <th>7-day change</th>
+                                    <th>7-day trend</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for crop in crop_prices %}
+                                    {% set ch = crop.change if crop.change is number else 0 %}
+                                    {% set pts = crop.sparkline_points or crop.trend %}
+
+                                    <tr>
+
+                                        <td class="lp-crop-name">
+                                            <a href="{{ url_for('consumer_search', crop=crop.name) }}"
+                                               style="color:inherit;text-decoration:none;">
+                                                {{ crop.name }}
+                                            </a>
+                                        </td>
+
+                                        <td>₹{{ crop.lowest }}/kg</td>
+
+                                        <td>₹{{ crop.average }}/kg</td>
+
+                                        <td>₹{{ crop.highest }}/kg</td>
+
+                                        <td class="{% if ch >= 0 %}lp-up{% else %}lp-down{% endif %}">
+                                            {% if ch > 0 %}+{% endif %}{{ ch }}%
+                                        </td>
+
+                                        <td>
+                                            {% if pts and pts != '—' %}
+                                            <svg class="lp-sparkline"
+                                                 viewBox="0 0 100 30"
+                                                 aria-label="Seven day price trend">
+
+                                                <polyline
+                                                    points="{{ pts }}"
+                                                    fill="none"
+                                                    stroke="#4d8c58"
+                                                    stroke-width="2"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"/>
+
+                                            </svg>
+                                            {% else %}
+                                                <span>—</span>
+                                            {% endif %}
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="lp-no-data">
+                        <h3>Price data not available</h3>
+                        <p>
+                            No market prices have been recorded for
+                            {{ selected_district }}, {{ selected_state }} yet.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+            </section>
+
+
+            <!-- DISTRICT COMPARISON -->
+            <section class="lp-district-card">
+
+                <h2>{{ selected_crop or 'Crop' }} average price by district</h2>
+
+                {% if district_prices %}
+                <div class="lp-bars">
+
+                    {% for district in district_prices %}
+
+                        <div class="lp-bar-row">
+
+                            <span class="lp-district-name">
+                                {{ district.name }}
+                            </span>
+
+                            <div class="lp-bar-track">
+
+                                <div
+                                    class="lp-bar-fill
+                                    {% if district.name == selected_district %}
+                                        lp-selected-bar
+                                    {% endif %}"
+                                    style="width: {{ district.width }}%;">
+                                </div>
+
+                            </div>
+
+                            <strong>₹{{ district.price }}</strong>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+                <p class="lp-chart-note">
+                    Darker bar is your selected district.
+                </p>
+                {% else %}
+                <p style="font-size:12px;color:#727b72;margin-top:10px;">
+                    District comparison data is not available for {{ selected_crop or 'this crop' }} in {{ selected_state }}.
+                </p>
+                {% endif %}
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

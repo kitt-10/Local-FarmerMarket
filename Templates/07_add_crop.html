@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Add New Crop - Local Market</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="add-crop-page">
+
+    <!-- Header -->
+    <header class="ac-header">
+        <div class="ac-logo">🌱 Local Market</div>
+        <span class="ac-role">Farmer</span>
+
+        <div class="ch-header-actions" style="margin-left: auto;">
+            <a href="{{ url_for('farmer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position: relative; text-decoration: none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                <span class="notif-badge" style="position: absolute; top: -5px; right: -5px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <div class="ac-avatar" style="margin-left: 0;">{{ farmer_initial or 'F' }}</div>
+        </div>
+    </header>
+
+    <div class="ac-layout">
+
+        <!-- Sidebar -->
+        <aside class="ac-sidebar">
+            <nav>
+                <a href="{{ url_for('farmer_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('my_crops') }}">My crops</a>
+                <a href="{{ url_for('add_crop') }}" class="active">Add crop</a>
+                <a href="{{ url_for('farmer_orders') }}">Orders and inquiries</a>
+                <a href="{{ url_for('farmer_reviews') }}">Reviews</a>
+                <a href="{{ url_for('farmer_profile') }}">Profile</a>
+                <a href="{{ url_for('farmer_logout') }}">Logout</a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="ac-main">
+
+            <div class="ac-content-grid">
+
+                <!-- Add Crop Form -->
+                <section class="ac-form-card">
+
+                    <h1>Add new crop</h1>
+
+                    {% if error %}
+                    <p class="form-message">{{ error }}</p>
+                    {% endif %}
+
+                    {% set fd = form_data if form_data else {} %}
+                    {% set cat_list = categories if categories else ['Vegetables', 'Fruits', 'Grains', 'Pulses', 'Spices', 'Others'] %}
+
+                    <form id="addCropForm"
+                          action="{{ url_for('add_crop') }}"
+                          method="POST"
+                          enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="ac-form-grid">
+
+                            <div class="ac-field">
+                                <label for="crop_name">Crop name</label>
+                                <input
+                                    type="text"
+                                    id="crop_name"
+                                    name="crop_name"
+                                    placeholder="e.g. Tomato"
+                                    value="{{ fd.get('crop_name', '') }}"
+                                    required>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="category">Category</label>
+                                {% set sel_cat = fd.get('category', '') %}
+                                <select id="category" name="category" required>
+                                    <option value="">Select category</option>
+                                    {% for cat in cat_list %}
+                                    {% set cname = cat.category_name if cat.category_name is defined else cat %}
+                                    <option value="{{ cname }}" {% if sel_cat == cname %}selected{% endif %}>{{ cname }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="freshness">Freshness type</label>
+                                {% set sel_fresh = fd.get('freshness', '') %}
+                                <select id="freshness" name="freshness" required>
+                                    <option value="">Select freshness</option>
+                                    {% for f_opt in [
+                                        'Fresh (harvested today)',
+                                        'Harvested 1 day ago',
+                                        'Harvested 2 days ago',
+                                        'Harvested 3 days ago'
+                                    ] %}
+                                    <option value="{{ f_opt }}" {% if sel_fresh == f_opt %}selected{% endif %}>{{ f_opt }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="harvest_date">Harvest date</label>
+                                <input
+                                    type="date"
+                                    id="harvest_date"
+                                    name="harvest_date"
+                                    value="{{ fd.get('harvest_date', '') }}"
+                                    required>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="quantity">Quantity available (kg)</label>
+                                <input
+                                    type="number"
+                                    id="quantity"
+                                    name="quantity"
+                                    placeholder="e.g. 120"
+                                    min="0"
+                                    step="0.1"
+                                    value="{{ fd.get('quantity', '') }}"
+                                    required>
+                            </div>
+
+                            <div class="ac-field">
+                                <label for="price">Your price (₹ per kg)</label>
+                                <input
+                                    type="number"
+                                    id="price"
+                                    name="price"
+                                    placeholder="e.g. 32"
+                                    min="0.01"
+                                    step="0.01"
+                                    value="{{ fd.get('price', '') }}"
+                                    required>
+                            </div>
+
+                        </div>
+
+                        <div class="ac-field ac-full">
+                            <label for="location">Pickup / farm location</label>
+                            <input
+                                type="text"
+                                id="location"
+                                name="location"
+                                placeholder="Ernakulam, Kerala"
+                                value="{{ fd.get('location', farmer.farm_location if farmer else '') }}"
+                                required>
+                        </div>
+
+                        <div class="ac-field ac-full">
+                            <label for="description">
+                                Description (optional)
+                            </label>
+
+                            <textarea
+                                id="description"
+                                name="description"
+                                rows="3"
+                                placeholder="Organic, no pesticide, hand picked...">{{ fd.get('description', '') }}</textarea>
+                        </div>
+
+                        <div class="ac-field ac-full">
+                            <label for="crop_photo">Crop photo</label>
+                            <input
+                                type="file"
+                                id="crop_photo"
+                                name="crop_photo"
+                                accept="image/png,image/jpeg,image/webp">
+                            <small>Upload a clear photo of your crop.</small>
+                        </div>
+
+                        <div class="ac-field ac-full">
+                            <label>Availability</label>
+                            {% set sel_avail = fd.get('availability', 'Available') %}
+
+                            <div class="ac-radio-group">
+
+                                <label>
+                                    <input
+                                        type="radio"
+                                        name="availability"
+                                        value="Available"
+                                        {% if sel_avail != 'Out of stock' %}checked{% endif %}>
+                                    Available
+                                </label>
+
+                                <label>
+                                    <input
+                                        type="radio"
+                                        name="availability"
+                                        value="Out of stock"
+                                        {% if sel_avail == 'Out of stock' %}checked{% endif %}>
+                                    Out of stock
+                                </label>
+
+                            </div>
+                        </div>
+
+                        <div class="ac-buttons">
+                            <button type="submit" class="ac-save">
+                                Save crop
+                            </button>
+
+                            <a href="{{ url_for('my_crops') }}" class="ac-cancel">
+                                Cancel
+                            </a>
+                        </div>
+
+                    </form>
+
+                </section>
+
+                <!-- Market Price Panel -->
+                <aside class="ac-market-card"
+                       id="marketPricePanel"
+                       data-endpoint="{{ url_for('api_market_price_hint') }}"
+                       data-state="{{ farmer.state if farmer else '' }}"
+                       data-district="{{ farmer.district if farmer else '' }}">
+
+                    <h2>Today's market price</h2>
+
+                    <p class="ac-market-subtitle" id="marketSubtitle">
+                        {% if market %}
+                            {{ market.crop_name }} in {{ market.district }}{% if market.state %}, {{ market.state }}{% endif %}
+                        {% else %}
+                            Enter a crop name to see today's local market range{% if farmer and farmer.district %} in {{ farmer.district }}{% endif %}.
+                        {% endif %}
+                    </p>
+
+                    <div class="ac-price-row">
+                        <span>Lowest</span>
+                        <strong id="marketLowest">{% if market and market.lowest_price is not none %}₹{{ market.lowest_price }}/kg{% else %}—{% endif %}</strong>
+                    </div>
+
+                    <div class="ac-price-row">
+                        <span>Average</span>
+                        <strong id="marketAverage">{% if market and market.average_price is not none %}₹{{ market.average_price }}/kg{% else %}—{% endif %}</strong>
+                    </div>
+
+                    <div class="ac-price-row">
+                        <span>Highest</span>
+                        <strong id="marketHighest">{% if market and market.highest_price is not none %}₹{{ market.highest_price }}/kg{% else %}—{% endif %}</strong>
+                    </div>
+
+                    <div class="ac-tip">
+                        Price near the average sells faster.
+                        Fresh crops can go closer to the highest price.
+                    </div>
+
+                </aside>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <script>
+        (function () {
+            const cropInput = document.getElementById("crop_name");
+            const panel = document.getElementById("marketPricePanel");
+            const subtitle = document.getElementById("marketSubtitle");
+            const lowestEl = document.getElementById("marketLowest");
+            const avgEl = document.getElementById("marketAverage");
+            const highestEl = document.getElementById("marketHighest");
+
+            if (!cropInput || !panel) return;
+
+            let timer = null;
+
+            async function fetchHint() {
+                const crop = cropInput.value.trim();
+                if (!crop) return;
+
+                const params = new URLSearchParams({
+                    crop_name: crop,
+                    state: panel.dataset.state || "",
+                    district: panel.dataset.district || ""
+                });
+
+                try {
+                    const res = await fetch(panel.dataset.endpoint + "?" + params.toString());
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    if (data.found) {
+                        subtitle.textContent = (data.crop_name || crop) + " in " +
+                            (data.district || panel.dataset.district || "your district") +
+                            (data.state ? ", " + data.state : "");
+                        lowestEl.textContent = data.lowest_price != null ? "₹" + data.lowest_price + "/kg" : "—";
+                        avgEl.textContent = data.average_price != null ? "₹" + data.average_price + "/kg" : "—";
+                        highestEl.textContent = data.highest_price != null ? "₹" + data.highest_price + "/kg" : "—";
+                    } else {
+                        subtitle.textContent = "No market price recorded yet for " + crop +
+                            (panel.dataset.district ? " in " + panel.dataset.district : "") + ".";
+                        lowestEl.textContent = "—";
+                        avgEl.textContent = "—";
+                        highestEl.textContent = "—";
+                    }
+                } catch (e) {
+                    // Ignore network errors during typing
+                }
+            }
+
+            cropInput.addEventListener("input", function () {
+                clearTimeout(timer);
+                timer = setTimeout(fetchHint, 350);
+            });
+            cropInput.addEventListener("change", fetchHint);
+        })();
+    </script>
+
+</body>
+</html>

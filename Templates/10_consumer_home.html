@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Consumer Home - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="consumer-home-page">
+
+    <!-- TOP HEADER -->
+    <header class="ch-header">
+
+        <a href="{{ url_for('consumer_home') }}" class="ch-brand">
+            <span class="ch-brand-icon">🌱</span>
+            <span>Local Market</span>
+        </a>
+
+        <form class="ch-search" action="{{ url_for('consumer_search') }}" method="GET">
+            <input type="search"
+                   id="cropSearch"
+                   name="crop"
+                   placeholder="Search tomato, banana, potato"
+                   required>
+        </form>
+
+        <div class="ch-header-actions">
+
+            <a href="{{ url_for('consumer_notifications') }}"
+               class="ch-icon-btn"
+               aria-label="Notifications"
+               style="position:relative;text-decoration:none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                {% if unread_notifications and unread_notifications > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ unread_notifications }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{{ url_for('consumer_cart') }}"
+               class="ch-icon-btn"
+               aria-label="Shopping cart"
+               style="position:relative;text-decoration:none;">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 3h2l2.5 12h10.8l2.2-8H6"/>
+                    <circle cx="9" cy="19" r="1.5"/>
+                    <circle cx="17" cy="19" r="1.5"/>
+                </svg>
+                {% if cart_count and cart_count > 0 %}
+                    <span class="notif-badge" style="position:absolute;top:-4px;right:-4px;">{{ cart_count }}</span>
+                {% endif %}
+            </a>
+
+            <div class="ch-avatar">{{ consumer_initial or ('G' if is_guest else 'C') }}</div>
+
+        </div>
+    </header>
+
+
+    <div class="ch-layout">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="ch-sidebar">
+
+            <nav class="ch-nav">
+
+                <a href="{{ url_for('consumer_home') }}" class="ch-nav-link active">
+                    Home
+                </a>
+
+                <a href="{{ url_for('consumer_categories') }}" class="ch-nav-link">
+                    Categories
+                </a>
+
+                <a href="{{ url_for('consumer_orders') }}" class="ch-nav-link">
+                    My orders
+                </a>
+
+                <a href="{{ url_for('consumer_local_prices') }}" class="ch-nav-link">
+                    Local prices
+                </a>
+
+                <a href="{{ url_for('consumer_profile') }}" class="ch-nav-link">
+                    Profile
+                </a>
+
+                <a href="{{ url_for('consumer_help') }}" class="ch-nav-link">
+                    Help
+                </a>
+
+                {% if is_guest %}
+                    <a href="{{ url_for('consumer_login') }}" class="ch-nav-link">
+                        Login
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('consumer_logout') }}" class="ch-nav-link">
+                        Logout
+                    </a>
+                {% endif %}
+
+            </nav>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="ch-main">
+
+            {% if is_guest %}
+                <div class="guest-banner">
+                    <span>You are browsing as a guest. Sign in or create an account to place orders.</span>
+                    <a href="{{ url_for('consumer_login') }}">Login / Register</a>
+                </div>
+            {% endif %}
+
+            <!-- HERO BANNER -->
+            <section class="ch-hero">
+
+                <h1>
+                    Enjoy fresh produce directly
+                    <br>
+                    from local farmers.
+                </h1>
+
+                <p>Eat fresh. Be healthy.</p>
+
+                <a href="#categories" class="ch-shop-btn">
+                    Start shopping
+                </a>
+
+            </section>
+
+
+            <!-- CATEGORIES -->
+            <section class="ch-categories" id="categories">
+
+                <div class="ch-section-heading">
+
+                    <h2>Categories</h2>
+
+                    <a href="{{ url_for('consumer_categories') }}">View all</a>
+
+                </div>
+
+
+                <div class="ch-category-grid">
+
+                    <!-- VEGETABLES -->
+                    <a href="{{ url_for('consumer_categories') }}" class="ch-category-card" style="text-decoration:none;color:inherit;">
+
+                        <div class="ch-category-icon">
+                            <svg viewBox="0 0 48 48">
+                                <path d="M24 10c-2 4-8 5-10 12-3 10 3 18 10 18s13-8 10-18c-2-7-8-8-10-12z"/>
+                                <path d="M24 10c-1-4 1-6 4-7"/>
+                            </svg>
+                        </div>
+
+                        <h3>Vegetables</h3>
+
+                    </a>
+
+
+                    <!-- FRUITS -->
+                    <a href="{{ url_for('consumer_categories') }}" class="ch-category-card" style="text-decoration:none;color:inherit;">
+
+                        <div class="ch-category-icon">
+                            <svg viewBox="0 0 48 48">
+                                <path d="M8 25c5 13 22 17 31 3-10 4-22 2-31-3z"/>
+                                <path d="M10 24c6-8 19-12 29-8"/>
+                            </svg>
+                        </div>
+
+                        <h3>Fruits</h3>
+
+                    </a>
+
+
+                    <!-- GRAINS -->
+                    <a href="{{ url_for('consumer_categories') }}" class="ch-category-card" style="text-decoration:none;color:inherit;">
+
+                        <div class="ch-category-icon">
+                            <svg viewBox="0 0 48 48">
+                                <path d="M24 40V8"/>
+                                <path d="M24 16c-7 0-9-5-9-8 7 0 9 4 9 8z"/>
+                                <path d="M24 25c7 0 9-5 9-8-7 0-9 4-9 8z"/>
+                                <path d="M24 32c-7 0-9-5-9-8 7 0 9 4 9 8z"/>
+                            </svg>
+                        </div>
+
+                        <h3>Grains</h3>
+
+                    </a>
+
+                </div>
+
+            </section>
+
+
+            <!-- FEATURED / NEWEST CROPS -->
+            {% if featured %}
+            <section class="ch-categories" style="margin-top:26px;">
+
+                <div class="ch-section-heading">
+                    <h2>Fresh from local farms</h2>
+                    <a href="{{ url_for('consumer_categories') }}">Browse all</a>
+                </div>
+
+                <div class="cc-grid" style="grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));">
+                    {% for crop in featured %}
+                    {% set photo_url = crop_photo_url(crop.photo) %}
+                    <article class="cc-card" style="width:auto;height:auto;display:flex;flex-direction:column;justify-content:space-between;">
+                        <a href="{{ url_for('consumer_search', crop=crop.crop_name) }}" style="text-decoration:none;color:inherit;display:block;">
+                            <div class="cc-photo">
+                                {% if photo_url %}
+                                    <img src="{{ photo_url }}" alt="{{ crop.crop_name }}" class="crop-photo-img">
+                                {% elif 'tomato' in crop.crop_name|lower %}
+                                    <span style="font-size:36px;">🍅</span>
+                                {% elif 'banana' in crop.crop_name|lower %}
+                                    <span style="font-size:36px;">🍌</span>
+                                {% elif 'potato' in crop.crop_name|lower %}
+                                    <span style="font-size:36px;">🥔</span>
+                                {% elif 'orange' in crop.crop_name|lower %}
+                                    <span style="font-size:36px;">🍊</span>
+                                {% else %}
+                                    <span style="font-size:36px;">🌱</span>
+                                {% endif %}
+                            </div>
+                            <div class="cc-info">
+                                <h3>{{ crop.crop_name }}</h3>
+                                <p>{{ crop.freshness_type or 'Fresh' }} · {{ crop.quantity_kg }} kg</p>
+                                <div class="cc-price"><strong>₹{{ crop.price_per_kg }}</strong><span>/kg</span></div>
+                            </div>
+                        </a>
+                        <div style="padding:0 13px 12px;display:flex;gap:8px;align-items:center;">
+                            <form method="POST" action="{{ url_for('add_to_cart') }}" style="flex:1;margin:0;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="crop_id" value="{{ crop.crop_id }}">
+                                <button type="submit" class="cs-add-cart" style="width:100%;padding:7px 10px;font-size:11px;">Add to cart</button>
+                            </form>
+                            <a href="{{ url_for('consumer_search', crop=crop.crop_name) }}" style="font-size:11px;color:#286b37;font-weight:bold;text-decoration:none;white-space:nowrap;">View</a>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+
+            </section>
+            {% endif %}
+
+
+            <!-- LOCAL PRICE SECTION -->
+            <section class="ch-price-banner" id="local-prices">
+
+                <div>
+
+                    <h3>Today's prices near you</h3>
+
+                    <p>
+                        See minimum, average and highest price
+                        for crops in your state.
+                    </p>
+
+                </div>
+
+                <a href="{{ url_for('consumer_local_prices') }}"
+                   class="ch-price-btn"
+                   style="text-decoration:none;display:inline-block;">
+                    View local price dashboard
+                </a>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

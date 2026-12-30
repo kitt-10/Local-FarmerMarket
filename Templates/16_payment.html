@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - Local Market</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="payment-page">
+
+    <!-- HEADER -->
+    <header class="payment-header">
+
+        <a href="{{ url_for('consumer_delivery') }}" class="payment-brand">
+            <span class="payment-back">←</span>
+            <strong>Local Market</strong>
+        </a>
+
+        <nav class="payment-progress">
+
+            <span class="payment-step completed">
+                <b>1</b> Cart
+            </span>
+
+            <span class="payment-line active"></span>
+
+            <span class="payment-step completed">
+                <b>2</b> Delivery
+            </span>
+
+            <span class="payment-line active"></span>
+
+            <span class="payment-step current">
+                <b>3</b> Payment
+            </span>
+
+            <span class="payment-line"></span>
+
+            <span class="payment-step">
+                <b>4</b> Confirmed
+            </span>
+
+        </nav>
+
+    </header>
+
+
+    <!-- MAIN -->
+    <main class="payment-layout">
+
+        <section class="payment-left">
+
+            <h1>Payment</h1>
+
+            <form method="POST"
+                  action="{{ url_for('consumer_payment') }}"
+                  id="paymentForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                {% if error %}
+                    <div class="payment-error">{{ error }}</div>
+                {% endif %}
+
+                <div class="payment-card">
+
+                    <h2>Choose payment method</h2>
+
+                    <!-- UPI -->
+                    <label class="payment-option">
+
+                        <input type="radio"
+                               name="payment_method"
+                               value="UPI"
+                               {% if payment_method == 'UPI' %}checked{% endif %}
+                               onchange="showPaymentFields()">
+
+                        <span class="payment-option-content">
+                            <strong>UPI</strong>
+                            <small>Google Pay, PhonePe, Paytm, BHIM</small>
+                        </span>
+
+                    </label>
+
+                    <div class="payment-extra"
+                         id="upiFields"
+                         {% if payment_method != 'UPI' %}hidden{% endif %}>
+
+                        <label for="upi_id">UPI ID</label>
+
+                        <input type="text"
+                               id="upi_id"
+                               name="upi_id"
+                               placeholder="name@bank"
+                               value="{{ upi_id }}"
+                               maxlength="100">
+
+                    </div>
+
+
+                    <!-- CARD -->
+                    <label class="payment-option">
+
+                        <input type="radio"
+                               name="payment_method"
+                               value="Card"
+                               {% if payment_method == 'Card' %}checked{% endif %}
+                               onchange="showPaymentFields()">
+
+                        <span class="payment-option-content">
+                            <strong>Card</strong>
+                            <small>Debit or credit card</small>
+                        </span>
+
+                    </label>
+
+
+                    <!-- COD -->
+                    <label class="payment-option">
+
+                        <input type="radio"
+                               name="payment_method"
+                               value="COD"
+                               {% if payment_method == 'COD' %}checked{% endif %}
+                               onchange="showPaymentFields()">
+
+                        <span class="payment-option-content">
+                            <strong>Cash on delivery (COD)</strong>
+                            <small>
+                                Pay the farmer or delivery partner
+                                when you receive it
+                            </small>
+                        </span>
+
+                    </label>
+
+                    <p class="payment-demo-note" id="cardNote" hidden>
+                        Card payment is available in demo mode only.
+                        No real card details or payments are collected.
+                    </p>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- ORDER SUMMARY -->
+        <aside class="payment-summary">
+
+            <h2>Order summary</h2>
+
+            <div class="payment-summary-row">
+
+                <span>Items ({{ total_quantity }} kg)</span>
+
+                <span>₹{{ subtotal }}</span>
+
+            </div>
+
+            {% if discount and discount > 0 %}
+            <div class="payment-summary-row payment-discount">
+
+                <span>Discount 5% applied</span>
+
+                <span>-₹{{ discount }}</span>
+
+            </div>
+            {% endif %}
+
+            <div class="payment-summary-row">
+
+                <span>{{ delivery_label }}</span>
+
+                <span>₹{{ delivery_fee }}</span>
+
+            </div>
+
+            <div class="payment-total">
+
+                <strong>Total amount</strong>
+
+                <strong>₹{{ total }}</strong>
+
+            </div>
+
+            <button type="submit"
+                    form="paymentForm"
+                    class="payment-pay-button">
+
+                Pay ₹{{ total }}
+
+            </button>
+
+            <p class="payment-delivery-info">
+                Delivery to {{ delivery_location }},
+                {{ delivery_date|lower }}
+                {{ delivery_time }}.
+            </p>
+
+            <p class="payment-cod-note" id="codNote" {% if payment_method != 'COD' %}hidden{% endif %}>
+                Cash on delivery selected. No online payment is made.
+            </p>
+
+        </aside>
+
+    </main>
+
+
+    <!-- PAYMENT METHOD INTERACTION -->
+    <script>
+
+        function showPaymentFields() {
+
+            const selected = document.querySelector(
+                'input[name="payment_method"]:checked'
+            );
+
+            const upiFields = document.getElementById("upiFields");
+            const cardNote = document.getElementById("cardNote");
+            const codNote = document.getElementById("codNote");
+
+            if (!selected) return;
+
+            upiFields.hidden = selected.value !== "UPI";
+            cardNote.hidden = selected.value !== "Card";
+            if (codNote) codNote.hidden = selected.value !== "COD";
+
+        }
+
+        showPaymentFields();
+
+    </script>
+
+</body>
+</html>
